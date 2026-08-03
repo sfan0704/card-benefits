@@ -1,7 +1,7 @@
 # Supabase Auth private-beta setup
 
 - Linear: [CAR-13](https://linear.app/card-benefits/issue/CAR-13)
-- Status: US East production cutover, initial owner provisioning, and first-device session exercises complete; multi-user and forced-refresh exercises remain
+- Status: production cutover, forced refresh, and logical deletion/restore exercises complete; second-user isolation and session-revocation exercises remain
 - Scope: Google-only sign-in for the private beta
 
 This runbook provisions no infrastructure by itself. Do not place project keys, Google secrets, session cookies, user emails, or screenshots in GitHub or Linear.
@@ -42,6 +42,8 @@ Provisioned on 2026-08-03:
 - production bundle inspection: all nine application script bundles passed checks for Supabase project references, publishable/service-role keys, browser Supabase clients, and token-shaped values
 - production account controls: signed-in Settings renders the server export link and operator-assisted deletion request form
 - production account permissions: authenticated can export and request deletion; authenticated cannot complete deletion; anonymous cannot export
+- forced refresh rotation: passed after temporarily setting access-token lifetime to 60 seconds, issuing a fresh session, and loading two protected routes simultaneously after expiry
+- production access-token lifetime: restored to the recommended 3,600 seconds immediately after the refresh exercise
 - prior Canada Central project (`fgduswjfaoanaddjrooa`): permanently deleted at the owner's request
 
 The initial owner account has been selected. Keep the tester allowlist outside GitHub and Linear.
@@ -56,12 +58,28 @@ The initial owner account has been selected. Keep the tester allowlist outside G
 
 ## Supabase development project
 
+Provisioned on 2026-08-03:
+
+- project name: `Card Benefits Development`
+- project reference: `mhppghkxnalfoispkija`
+- region: AWS North Virginia (`us-east-1`)
+- plan/compute: Free / nano
+- migrations `20260803000100`, `20260803000200`, and `20260803000300`: applied successfully
+- seed catalog: applied successfully
+- PostgREST schemas: restricted to `app, catalog`; private schemas remain unexposed
+- synthetic account deletion and logical restore drill: passed and cleaned up
+- platform backup state: no backup is currently available in this Free development project
+
+For a replacement development project:
+
 1. Create one free development project in the approved region.
 2. Enable only Google under Authentication providers. Keep password, magic-link, phone, anonymous, and other social providers disabled.
 3. Configure the site URL and exact additional redirect URLs. Do not use a wildcard production callback.
 4. Expose only the `catalog` and `app` API schemas needed by the application. Do not expose `app_private`, `connector_private`, or `audit`.
 5. Apply migrations in lexical order and run every database test.
 6. Keep the spend cap enabled. Do not add a Supabase custom-domain add-on.
+
+Run `supabase/tests/operator/account_deletion_restore_drill.sql` only against a non-production project. It creates a synthetic tenant, snapshots its private rows, completes deletion, verifies the cascade/tombstone/audit trail, restores the snapshot, verifies authenticated export, and removes every drill row before committing. This is a logical recovery exercise; it does not claim to test Supabase platform backup restoration.
 
 Current dashboard limitation: the `Add URL` action did not persist an additional redirect URL during provisioning. The exact production callback is therefore also configured as the Site URL, so Supabase's safe default is the same callback. Re-test and add the same exact URL to the redirect allowlist when the dashboard action is available; do not substitute a wildcard.
 
@@ -140,4 +158,4 @@ Deletion is intentionally operator-assisted during the private beta:
 
 5. Verify that the receipt counts match the expected tenant records and that no rows remain for the owner in `app.user_cards`, `app.card_term_assignments`, `app.benefit_periods`, or `app.benefit_usage_events`.
 
-The completion function is not exposed by PostgREST and is denied to `anon` and `authenticated`. It cascade-deletes the private tenant record, retains only a one-way identity digest to stop a still-valid old token from recreating the deleted account, and writes a content-free completion event. Supabase backup restore is the disaster-recovery path, not an account undelete feature; exercise it on a non-production test project before enabling deletion for invited testers.
+The completion function is not exposed by PostgREST and is denied to `anon` and `authenticated`. It cascade-deletes the private tenant record, retains only a one-way identity digest to stop a still-valid old token from recreating the deleted account, and writes a content-free completion event. Supabase platform backup restore is the disaster-recovery path, not an account undelete feature. The logical restore drill passes, but a platform backup restoration remains a future reliability gate when backups are available; do not represent it as an account-undelete feature.

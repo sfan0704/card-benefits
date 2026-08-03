@@ -50,3 +50,6 @@ done
 for database_test in supabase/tests/database/*_test.sql; do
   "${PSQL[@]}" -f "${database_test}"
 done
+for operator_test in supabase/tests/operator/*.sql; do
+  "${PSQL[@]}" -f "${operator_test}"
+done
