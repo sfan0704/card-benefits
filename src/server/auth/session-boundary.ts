@@ -1,7 +1,7 @@
 export interface SessionIdentity {
   issuer: string;
   subject: string;
-  authenticationMethod: "auth0" | "local_synthetic";
+  authenticationMethod: "supabase_auth" | "local_synthetic";
 }
 
 export interface SessionIdentityProvider {
@@ -42,12 +42,14 @@ export function createLocalSyntheticIdentityProvider(environment: RuntimeEnviron
   };
 }
 
-export interface Auth0SessionClaims {
+export interface SupabaseSessionClaims {
   iss: string;
   sub: string;
 }
 
-export function projectAuth0SessionClaims(claims: Auth0SessionClaims): SessionIdentity {
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function projectSupabaseSessionClaims(claims: SupabaseSessionClaims): SessionIdentity {
   if (!claims.iss.trim() || !claims.sub.trim()) throw new Error("Authenticated session is missing issuer or subject");
   let issuer: URL;
   try {
@@ -56,10 +58,11 @@ export function projectAuth0SessionClaims(claims: Auth0SessionClaims): SessionId
     throw new Error("Authenticated session issuer must be an absolute URL");
   }
   if (issuer.protocol !== "https:") throw new Error("Authenticated session issuer must use HTTPS");
+  if (!UUID_PATTERN.test(claims.sub)) throw new Error("Supabase session subject must be a UUID");
 
   return {
     issuer: claims.iss,
     subject: claims.sub,
-    authenticationMethod: "auth0",
+    authenticationMethod: "supabase_auth",
   };
 }
