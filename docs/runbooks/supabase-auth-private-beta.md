@@ -28,7 +28,7 @@ Provisioned on 2026-08-03:
 - Vercel production origin: `https://card-benefits-snowy.vercel.app`
 - Vercel production branch: `codex/car-13-supabase-auth-boundary` until the stacked PRs merge
 - Google OAuth client: `Card Benefits Supabase US East`
-- database migrations `20260803000100` and `20260803000200`: applied successfully
+- database migrations `20260803000100`, `20260803000200`, and `20260803000300`: applied successfully
 - authentication providers: Google enabled; email, phone, anonymous, and other social providers disabled
 - production environment: switched to the US East Supabase project and redeployed successfully
 - anonymous hosted check: passed (`/` redirects to `/sign-in`)
@@ -40,6 +40,8 @@ Provisioned on 2026-08-03:
 - simultaneous authenticated requests: passed with two Chrome tabs on the same session
 - public response caching: `/use-soon`, `/sign-in`, and `/auth/callback` returned private/no-store policy (the protected route redirected while signed out)
 - production bundle inspection: all nine application script bundles passed checks for Supabase project references, publishable/service-role keys, browser Supabase clients, and token-shaped values
+- production account controls: signed-in Settings renders the server export link and operator-assisted deletion request form
+- production account permissions: authenticated can export and request deletion; authenticated cannot complete deletion; anonymous cannot export
 - prior Canada Central project (`fgduswjfaoanaddjrooa`): permanently deleted at the owner's request
 
 The initial owner account has been selected. Keep the tester allowlist outside GitHub and Linear.
