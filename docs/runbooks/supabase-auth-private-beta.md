@@ -1,17 +1,50 @@
 # Supabase Auth private-beta setup
 
 - Linear: [CAR-13](https://linear.app/card-benefits/issue/CAR-13)
-- Status: implementation complete with synthetic tests; hosted validation pending
+- Status: US East production cutover and initial owner provisioning complete; remaining hosted security exercises pending
 - Scope: Google-only sign-in for the private beta
 
 This runbook provisions no infrastructure by itself. Do not place project keys, Google secrets, session cookies, user emails, or screenshots in GitHub or Linear.
 
-## Decisions required before provisioning
+## Approved defaults and provisioning state
 
-1. **Supabase project region.** Choose the region closest to the initial users. This is the production data-residency and latency decision.
-2. **Stable application origin.** Choose the Vercel production domain or custom domain used as `APP_ORIGIN`. OAuth callbacks must use an exact allowlist.
-3. **Google Cloud ownership.** Choose or create the Google Cloud project that will own the OAuth consent screen and client credentials.
-4. **Initial testers.** Name the small set of Google accounts allowed into the private beta. Do not copy that list into the repository.
+Approved on 2026-08-03:
+
+- use the closest available US East Supabase region;
+- use the stable free Vercel production alias before adding a custom domain;
+- use a dedicated Google Cloud project;
+- begin with the owner as the only tester;
+- automate export but use operator-assisted account deletion during the private beta; and
+- remain on free plans until reliability requirements justify an upgrade.
+
+Provisioned on 2026-08-03:
+
+- Google Cloud project name: `Card Benefits`
+- Google Cloud project ID: `card-benefits-504417`
+- billing/free-trial activation: not enabled
+- Supabase production project: `Card Benefits US East`
+- Supabase project reference: `atgnooivdbdrihxwfelf`
+- Supabase region: AWS North Virginia (`us-east-1`)
+- Vercel production origin: `https://card-benefits-snowy.vercel.app`
+- Vercel production branch: `codex/car-13-supabase-auth-boundary` until the stacked PRs merge
+- Google OAuth client: `Card Benefits Supabase US East`
+- database migrations `20260803000100` and `20260803000200`: applied successfully
+- authentication providers: Google enabled; email, phone, anonymous, and other social providers disabled
+- production environment: switched to the US East Supabase project and redeployed successfully
+- anonymous hosted check: passed (`/` redirects to `/sign-in`)
+- Google OAuth callback and initial owner provisioning: passed
+- initial provisioning integrity: one Supabase Auth user, one internal application user, and one issuer/subject mapping
+- authenticated production route: passed after restricting PostgREST to `app, catalog` and reloading its schema cache
+- prior Canada Central project (`fgduswjfaoanaddjrooa`): permanently deleted at the owner's request
+
+The initial owner account has been selected. Keep the tester allowlist outside GitHub and Linear.
+
+## Provisioning choices
+
+1. **Supabase project region.** Use the closest available US East region for the initial private-beta users.
+2. **Stable application origin.** Use the Vercel production alias as `APP_ORIGIN`. OAuth callbacks must use an exact allowlist; do not use deployment-preview wildcards.
+3. **Google Cloud ownership.** Use the dedicated `Card Benefits` project (`card-benefits-504417`) for the OAuth consent screen and client credentials.
+4. **Initial testers.** Begin with the owner only. Keep the Google account allowlist outside the repository.
 5. **Reliability point.** Remain on Supabase Free for development; upgrade to Pro only when people rely on the beta and non-pausing service plus daily backups are required.
 
 ## Supabase development project
@@ -22,6 +55,18 @@ This runbook provisions no infrastructure by itself. Do not place project keys, 
 4. Expose only the `catalog` and `app` API schemas needed by the application. Do not expose `app_private`, `connector_private`, or `audit`.
 5. Apply migrations in lexical order and run every database test.
 6. Keep the spend cap enabled. Do not add a Supabase custom-domain add-on.
+
+Current dashboard limitation: the `Add URL` action did not persist an additional redirect URL during provisioning. The exact production callback is therefore also configured as the Site URL, so Supabase's safe default is the same callback. Re-test and add the same exact URL to the redirect allowlist when the dashboard action is available; do not substitute a wildcard.
+
+The Data API dashboard also did not persist the custom-schema selection during provisioning. The production database therefore uses Supabase's documented PostgREST override:
+
+```sql
+alter role authenticator set pgrst.db_schemas = 'app, catalog';
+notify pgrst, 'reload config';
+notify pgrst, 'reload schema';
+```
+
+The migrations grant authenticated access only to the required `app` and `catalog` objects. `app_private`, `connector_private`, and `audit` are not in the PostgREST allowlist. Any future schema change must update this explicit override and reload both configuration and schema cache.
 
 ## Google OAuth client
 
