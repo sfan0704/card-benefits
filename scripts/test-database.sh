@@ -43,6 +43,10 @@ else
 fi
 
 "${PSQL[@]}" -f supabase/tests/database/bootstrap.sql >/dev/null
-"${PSQL[@]}" -f supabase/migrations/20260803000100_private_manual_ledger.sql >/dev/null
+for card_migration in supabase/migrations/*.sql; do
+  "${PSQL[@]}" -f "${card_migration}" >/dev/null
+done
 "${PSQL[@]}" -f supabase/seed.sql >/dev/null
-"${PSQL[@]}" -f supabase/tests/database/private_manual_ledger_test.sql
+for card_database_test in supabase/tests/database/*_test.sql; do
+  "${PSQL[@]}" -f "${card_database_test}"
+done
