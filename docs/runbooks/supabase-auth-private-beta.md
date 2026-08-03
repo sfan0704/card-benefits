@@ -1,7 +1,7 @@
 # Supabase Auth private-beta setup
 
 - Linear: [CAR-13](https://linear.app/card-benefits/issue/CAR-13)
-- Status: US East production cutover and initial owner provisioning complete; remaining hosted security exercises pending
+- Status: US East production cutover, initial owner provisioning, and first-device session exercises complete; multi-user and forced-refresh exercises remain
 - Scope: Google-only sign-in for the private beta
 
 This runbook provisions no infrastructure by itself. Do not place project keys, Google secrets, session cookies, user emails, or screenshots in GitHub or Linear.
@@ -35,6 +35,11 @@ Provisioned on 2026-08-03:
 - Google OAuth callback and initial owner provisioning: passed
 - initial provisioning integrity: one Supabase Auth user, one internal application user, and one issuer/subject mapping
 - authenticated production route: passed after restricting PostgREST to `app, catalog` and reloading its schema cache
+- current-device sign-out: passed; the signed-out browser was redirected from `/use-soon` to `/sign-in`
+- cross-device session preservation: passed; signing out in the in-app browser left the independent Chrome session authenticated
+- simultaneous authenticated requests: passed with two Chrome tabs on the same session
+- public response caching: `/use-soon`, `/sign-in`, and `/auth/callback` returned private/no-store policy (the protected route redirected while signed out)
+- production bundle inspection: all nine application script bundles passed checks for Supabase project references, publishable/service-role keys, browser Supabase clients, and token-shaped values
 - prior Canada Central project (`fgduswjfaoanaddjrooa`): permanently deleted at the owner's request
 
 The initial owner account has been selected. Keep the tester allowlist outside GitHub and Linear.
@@ -105,3 +110,32 @@ Run the following with synthetic accounts before inviting a friend:
 - Account deletion and restore exercises pass before the feature is enabled.
 
 If the `HttpOnly` callback/refresh model fails any gate, stop production work and reopen the Auth0 alternative in CAR-11. Do not make the session cookies browser-readable.
+
+## Private-beta export and deletion
+
+The hosted settings page offers a server-generated JSON export. The database function derives the owner from verified JWT claims and accepts no owner identifier, so a caller cannot select another tenant. The export contains user-maintained records and relationship IDs but omits the internal owner ID, provider identity, email, tokens, and catalog-wide data.
+
+Deletion is intentionally operator-assisted during the private beta:
+
+1. The signed-in user types `DELETE` on Settings. `app.request_account_deletion()` records the first request time and a content-free audit event; repeated requests are idempotent.
+2. In the Supabase SQL editor, confirm the pending owner and its Supabase Auth subject without copying the result into GitHub, Linear, chat, or local files:
+
+   ```sql
+   select app_user.id as owner_user_id, identity.subject as auth_user_id, app_user.deletion_requested_at
+   from app_private.users as app_user
+   join app_private.user_identities as identity on identity.owner_user_id = app_user.id
+   where app_user.deletion_requested_at is not null
+     and app_user.deleted_at is null
+   order by app_user.deletion_requested_at;
+   ```
+
+3. Delete that Auth user in Supabase Authentication first. This revokes the provider-backed account and its sessions. Never place a service-role key in Vercel or browser code.
+4. In the SQL editor, replace the placeholder with the verified internal owner ID and run:
+
+   ```sql
+   select app_private.complete_account_deletion('00000000-0000-0000-0000-000000000000'::uuid);
+   ```
+
+5. Verify that the receipt counts match the expected tenant records and that no rows remain for the owner in `app.user_cards`, `app.card_term_assignments`, `app.benefit_periods`, or `app.benefit_usage_events`.
+
+The completion function is not exposed by PostgREST and is denied to `anon` and `authenticated`. It cascade-deletes the private tenant record, retains only a one-way identity digest to stop a still-valid old token from recreating the deleted account, and writes a content-free completion event. Supabase backup restore is the disaster-recovery path, not an account undelete feature; exercise it on a non-production test project before enabling deletion for invited testers.

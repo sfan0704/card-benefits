@@ -55,6 +55,7 @@ h1, h2, h3, p { margin-top: 0; }
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 43px; padding: 0 16px; border: 1px solid transparent; border-radius: 11px; cursor: pointer; font-weight: 760; font-size: 13px; }
 .button-primary { background: var(--deep); color: white; }
 .button-secondary { border-color: #b8c2ba; background: var(--paper); color: var(--ink); }
+.button-danger { border-color: #b8503b; background: #fff2ed; color: #7d2d1f; }
 .button-disabled { border-color: var(--line); background: #eceee9; color: #8c958e; cursor: not-allowed; }
 .button-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .text-link, .text-button { border: 0; background: transparent; color: #185f4c; font-weight: 800; cursor: pointer; padding: 0; }
@@ -152,6 +153,14 @@ h1, h2, h3, p { margin-top: 0; }
 .settings-card:first-child { grid-row: span 2; }
 .settings-card h2 { font-family: Georgia, serif; font-size: 27px; font-weight: 500; }
 .settings-card > p:not(.eyebrow) { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.account-action-stack { display: grid; justify-items: start; gap: 18px; margin-top: 22px; }
+.deletion-request-form { width: 100%; padding-top: 18px; border-top: 1px solid var(--line); display: grid; justify-items: start; gap: 10px; }
+.deletion-request-form label { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.account-confirmation { width: min(100%, 250px); min-height: 43px; padding: 0 12px; border: 1px solid #b8c2ba; border-radius: 10px; background: white; color: var(--ink); }
+.account-confirmation:focus { border-color: #147a61; outline: 3px solid rgba(20, 122, 97, .18); }
+.settings-message { margin: 16px 0 0; padding: 11px 12px; border-radius: 10px; }
+.settings-message-success { background: #e5f8e9; color: #225b3d !important; }
+.settings-message-error { background: #fff0eb; color: #7d3827 !important; }
 .boundary-table { display: grid; margin-top: 23px; }
 .boundary-table > div { display: flex; justify-content: space-between; gap: 18px; padding: 16px 0; border-top: 1px solid var(--line); }
 .boundary-table strong { font-size: 13px; }
