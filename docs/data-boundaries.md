@@ -1,5 +1,7 @@
 # Data and privacy boundaries
 
+The enforceable field, retention, isolation, logging, connector, export, and deletion requirements are defined in the [privacy, security, and retention contract](privacy-security-contract.md).
+
 ## Product promise
 
 Card Benefits never needs a user's payment credentials or purchase history to deliver its core value.

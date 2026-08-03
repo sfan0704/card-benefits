@@ -25,6 +25,7 @@ Issuer and open-banking connections are used to identify which cards a user hold
 
 - [Product brief](docs/product-brief.md)
 - [Data boundaries](docs/data-boundaries.md)
+- [Privacy, security, and retention contract](docs/privacy-security-contract.md)
 - [Integration research](docs/integration-research.md)
 - [CAR-6 connected-card feasibility spike](docs/spikes/CAR-6-connected-card-discovery.md)
 - [CAR-23 benefit-utilization automation spike](docs/spikes/CAR-23-benefit-utilization-automation.md)
