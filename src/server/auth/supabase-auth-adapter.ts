@@ -19,6 +19,15 @@ export class AuthBoundaryError extends Error {
   }
 }
 
+function isInactiveApplicationUserError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { code?: unknown; message?: unknown };
+  return (
+    candidate.code === "42501" &&
+    (candidate.message === "Account is not active" || candidate.message === "Account provisioning failed closed")
+  );
+}
+
 export async function beginGoogleOAuth(
   client: SupabaseClient,
   callbackUrl: string,
@@ -42,11 +51,19 @@ export async function readVerifiedSupabaseIdentity(client: SupabaseClient): Prom
   const { data, error } = await client.auth.getClaims();
   if (error || !data?.claims) throw new AuthBoundaryError("SESSION_INVALID");
 
+  let identity: SessionIdentity;
   try {
-    return projectSupabaseSessionClaims({ iss: data.claims.iss, sub: data.claims.sub });
+    identity = projectSupabaseSessionClaims({ iss: data.claims.iss, sub: data.claims.sub });
   } catch {
     throw new AuthBoundaryError("SESSION_INVALID");
   }
+
+  const { data: userData, error: userError } = await client.auth.getUser();
+  if (userError || !userData.user || userData.user.id !== identity.subject) {
+    throw new AuthBoundaryError("SESSION_INVALID");
+  }
+
+  return identity;
 }
 
 export async function completeOAuthCallback(client: SupabaseClient, code: string): Promise<SessionIdentity> {
@@ -58,6 +75,7 @@ export async function completeOAuthCallback(client: SupabaseClient, code: string
 
 export async function ensureApplicationUser(client: SupabaseClient): Promise<string> {
   const { data, error } = await client.schema("app").rpc("ensure_current_user");
+  if (isInactiveApplicationUserError(error)) throw new AuthBoundaryError("SESSION_INVALID");
   if (error || typeof data !== "string") throw new AuthBoundaryError("OWNER_PROVISION_FAILED");
   return data;
 }

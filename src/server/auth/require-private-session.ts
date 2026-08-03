@@ -20,13 +20,12 @@ export async function requirePrivateSession(
   }
 
   const client = await createSupabaseServerClient(environment, false);
-  let identity: SessionIdentity;
   try {
-    identity = await readVerifiedSupabaseIdentity(client);
+    const identity = await readVerifiedSupabaseIdentity(client);
+    await ensureApplicationUser(client);
+    return identity;
   } catch (error) {
     if (error instanceof AuthBoundaryError && error.code === "SESSION_INVALID") redirect("/sign-in");
     throw error;
   }
-  await ensureApplicationUser(client);
-  return identity;
 }

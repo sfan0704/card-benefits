@@ -3,6 +3,7 @@ import type { CookieOptions } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { parseHostedAuthConfig } from "./server/auth/hosted-auth-config.ts";
+import { readVerifiedSupabaseIdentity } from "./server/auth/supabase-auth-adapter.ts";
 import {
   applyNoStoreHeaders,
   AUTH_COOKIE_NAME,
@@ -25,6 +26,10 @@ export async function proxy(request: NextRequest) {
   if (process.env.APP_ENV === "local") return NextResponse.next({ request });
 
   const config = parseHostedAuthConfig(process.env);
+  const incomingAuthCookieNames = request.cookies
+    .getAll()
+    .map(({ name }) => name)
+    .filter((name) => name === AUTH_COOKIE_NAME || name.startsWith(`${AUTH_COOKIE_NAME}.`));
   const pendingCookies = new Map<string, PendingCookie>();
   const pendingHeaders: Record<string, string> = {};
 
@@ -43,8 +48,13 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const { data, error } = await client.auth.getClaims();
-  const signedIn = !error && Boolean(data?.claims);
+  let signedIn = false;
+  try {
+    await readVerifiedSupabaseIdentity(client);
+    signedIn = true;
+  } catch {
+    signedIn = false;
+  }
   const pathname = request.nextUrl.pathname;
 
   let response: NextResponse;
@@ -58,6 +68,15 @@ export async function proxy(request: NextRequest) {
 
   for (const { name, value, options } of pendingCookies.values()) {
     response.cookies.set(name, value, hardenAuthCookieOptions(options, config.appEnvironment));
+  }
+  if (!signedIn) {
+    for (const name of incomingAuthCookieNames) {
+      response.cookies.set(
+        name,
+        "",
+        hardenAuthCookieOptions({ expires: new Date(0), maxAge: 0 }, config.appEnvironment),
+      );
+    }
   }
   applyNoStoreHeaders(response.headers, pendingHeaders);
   return response;

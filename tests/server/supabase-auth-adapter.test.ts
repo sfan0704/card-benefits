@@ -16,11 +16,14 @@ const SUBJECT_A = "10000000-0000-4000-8000-000000000001";
 const SUBJECT_B = "20000000-0000-4000-8000-000000000002";
 
 interface FakeOptions {
+  activeUserId?: string | null;
   claimsSubject?: string;
   exchangeError?: Error | null;
   oauthUrl?: string | null;
+  ownerError?: { code: string; message: string } | null;
   ownerId?: string | null;
   signOutError?: Error | null;
+  userError?: Error | null;
 }
 
 function fakeClient(options: FakeOptions = {}) {
@@ -41,6 +44,14 @@ function fakeClient(options: FakeOptions = {}) {
           error: null,
         };
       },
+      async getUser() {
+        const defaultUserId = options.claimsSubject ?? SUBJECT_A;
+        const userId = "activeUserId" in options ? options.activeUserId : defaultUserId;
+        return {
+          data: { user: userId ? { id: userId } : null },
+          error: options.userError ?? null,
+        };
+      },
       async signOut(input: { scope: string }) {
         calls.signOutScope = input.scope;
         return { error: options.signOutError ?? null };
@@ -51,7 +62,10 @@ function fakeClient(options: FakeOptions = {}) {
       return {
         async rpc(functionName: string) {
           assert.equal(functionName, "ensure_current_user");
-          return { data: options.ownerId ?? "a0000000-0000-0000-0000-000000000001", error: null };
+          return {
+            data: options.ownerError ? null : (options.ownerId ?? "a0000000-0000-0000-0000-000000000001"),
+            error: options.ownerError ?? null,
+          };
         },
       };
     },
@@ -101,9 +115,41 @@ describe("Supabase Auth server adapter", () => {
     );
   });
 
+  it("rejects a signed token when the backing Auth user no longer exists", async () => {
+    const deletedUser = fakeClient({ activeUserId: null }).client;
+    await assert.rejects(
+      readVerifiedSupabaseIdentity(deletedUser),
+      (error: unknown) => error instanceof AuthBoundaryError && error.code === "SESSION_INVALID",
+    );
+
+    const mismatchedUser = fakeClient({ activeUserId: SUBJECT_B }).client;
+    await assert.rejects(
+      readVerifiedSupabaseIdentity(mismatchedUser),
+      (error: unknown) => error instanceof AuthBoundaryError && error.code === "SESSION_INVALID",
+    );
+  });
+
   it("provisions an internal owner without accepting an owner from the caller", async () => {
     const { client } = fakeClient();
     assert.equal(await ensureApplicationUser(client), "a0000000-0000-0000-0000-000000000001");
+  });
+
+  it("treats a tombstoned application identity as an invalid session", async () => {
+    const inactiveOwner = fakeClient({
+      ownerError: { code: "42501", message: "Account is not active" },
+    }).client;
+    await assert.rejects(
+      ensureApplicationUser(inactiveOwner),
+      (error: unknown) => error instanceof AuthBoundaryError && error.code === "SESSION_INVALID",
+    );
+
+    const unexpectedFailure = fakeClient({
+      ownerError: { code: "42501", message: "permission denied for function ensure_current_user" },
+    }).client;
+    await assert.rejects(
+      ensureApplicationUser(unexpectedFailure),
+      (error: unknown) => error instanceof AuthBoundaryError && error.code === "OWNER_PROVISION_FAILED",
+    );
   });
 
   it("revokes only the current device session on ordinary sign out", async () => {
