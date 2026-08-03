@@ -23,6 +23,7 @@ The MVP contains no transaction, merchant, balance, payment, budget, credit-scor
 - Every child-to-parent relationship uses both record ID and owner ID so a cross-user relationship cannot be formed accidentally.
 - Global catalog rows never contain user IDs or provider secrets.
 - Published catalog versions are immutable. A correction or terms change creates a new version.
+- Catalog versions carry both issuer-effective time and Card Benefits recorded time so a late correction does not erase what the system previously believed.
 - User events are append-only. Corrections use compensating events; history is not rewritten.
 - Connector mappings record evidence and confidence separately from user confirmation.
 - Disconnecting a provider deletes its external identifiers and secrets but preserves the user's card and manually maintained history.
@@ -120,6 +121,8 @@ Immutable public terms for a product during a stated interval.
 | `verification_status` | Draft, verified, disputed, superseded, or retired |
 | `verified_at` | Most recent evidence review instant |
 | `supersedes_version_id` | Prior version when applicable |
+| `recorded_at`, `superseded_at` | System-time history of when Card Benefits accepted and replaced this revision |
+| `corrects_version_id` | Optional erroneous revision corrected by this immutable revision |
 
 Publishing makes the row and its attached benefit/rule rows immutable. Overlapping effective ranges require an explicit catalog exception for targeted or grandfathered terms.
 
@@ -155,6 +158,8 @@ Immutable terms for one benefit definition.
 | `terms_summary` | Concise limitations and exclusions |
 | `verification_status`, `verified_at` | Evidence state |
 | `supersedes_version_id` | Previous version |
+| `recorded_at`, `superseded_at` | System-time history |
+| `corrects_version_id` | Optional erroneous revision corrected by this revision |
 
 Uncommon eligibility restrictions live in typed `benefit_eligibility_rules` rows. Supported rule types include merchant set, category, geography, minimum purchase, booking channel, selected airline, enrollment, and eligible date window. The application allowlists rule types and operators; catalog prose is always retained because not every legal term can or should become executable logic.
 
@@ -311,7 +316,7 @@ Append-only ledger attached to a benefit period.
 | Field | Meaning |
 | --- | --- |
 | `id`, `owner_user_id`, `benefit_period_id` | Ownership |
-| `event_type` | Consume, reverse, correct, skip, unskip, mark-unavailable, or restore |
+| `event_type` | Consume, set-total, reverse, correct, mark-unknown, skip, unskip, mark-unavailable, or restore |
 | `consumed_delta` | Positive use or negative reversal/correction in the period's unit |
 | `entry_mode` | Add amount, set current total, or state change |
 | `source_type` | User-reported, issuer-reported, or transaction-inferred |
@@ -324,10 +329,12 @@ Only `user-reported` is enabled in the transaction-free MVP. The other source va
 
 Derived values:
 
-- `used = max(0, sum(consumed_delta))`
-- `remaining = max(0, allowance - used)`
+- a new period begins with usage knowledge `unknown`; zero is not inferred from an empty ledger
+- consume, set-total, reverse, and correct events make the numeric state known; mark-unknown explicitly returns it to unknown without deleting prior events
+- when known, `used = max(0, sum(consumed_delta))`
+- when known, `remaining = max(0, allowance - used)`
 - state is `skipped` when the latest unmatched skip is active
-- otherwise state is `unavailable`, `unused`, `partial`, `used`, or `ended` from availability, dates, and totals
+- otherwise state is `unavailable`, `unknown`, `unused`, `partial`, `used`, or `ended` from availability, dates, and totals
 
 For “set current total,” the server calculates and appends only the delta between the prior derived total and the new user-entered total. It never overwrites history.
 
@@ -443,6 +450,7 @@ Source: [Citi Strata Premier card page](https://www.citi.com/credit-cards/citi-s
 ### Version integrity
 
 - Published catalog rows and attached terms are immutable.
+- Effective time and recorded time are both preserved; retroactive corrections append a revision and never overwrite what was previously published.
 - Effective ranges do not overlap unless a reviewed targeting rule distinguishes them.
 - A period always points to the exact benefit version used to create it.
 - Product changes close and append term assignments; they do not update old periods.
