@@ -116,7 +116,7 @@ The application deliberately does not use `NEXT_PUBLIC_` Supabase variables. Bro
 
 ## Hosted validation gate
 
-Run the following with synthetic accounts before inviting a friend:
+Run the following with synthetic data before inviting anyone beyond the two-person validation exercise:
 
 - Google login begins only from the application and returns through `/auth/callback`.
 - Every session and PKCE cookie is host-only, `HttpOnly`, `Secure`, `SameSite=Lax`, and rooted at `/`.
@@ -130,6 +130,19 @@ Run the following with synthetic accounts before inviting a friend:
 - Account deletion and restore exercises pass before the feature is enabled.
 
 If the `HttpOnly` callback/refresh model fails any gate, stop production work and reopen the Auth0 alternative in CAR-11. Do not make the session cookies browser-readable.
+
+### Second-person isolation and revocation exercise
+
+Use a person who agrees that their private-beta account is disposable. Keep their Google account and any screenshots outside GitHub, Linear, and application data.
+
+1. Add the person to the Google OAuth tester allowlist, if the consent screen is still in testing mode, then send them only the production application URL.
+2. Have them sign in from their own browser profile or device and create a small, clearly synthetic card/benefit record. Do not use a real card number, statement, balance, or transaction.
+3. While both people remain signed in, verify that each dashboard and JSON export contains only that person's synthetic records. Try normal application actions only; do not copy session values or private identifiers between accounts.
+4. Have the disposable tester open a second signed-in session, request deletion from Settings, and confirm they understand that the account and synthetic records will be removed.
+5. Complete the operator-assisted deletion steps below, then revisit a protected page from both tester sessions. Both must redirect to sign-in and neither may recreate the deleted tenant.
+6. Record only pass/fail results and non-identifying row counts in the PR and CAR-13. Remove the tester from the OAuth allowlist when the exercise is complete.
+
+Stop if either person can see the other's data, if any tester session remains usable after Auth-user deletion, or if a stale session reprovisions the tenant. Keep CAR-13 in progress until the cause is fixed and the entire exercise passes.
 
 ## Private-beta export and deletion
 
