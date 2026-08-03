@@ -35,6 +35,8 @@ h1, h2, h3, p { margin-top: 0; }
 .privacy-note p { margin: 3px 0 0; color: #b9cbc3; font-size: 12px; line-height: 1.45; }
 .privacy-dot { width: 9px; height: 9px; margin-top: 5px; border-radius: 50%; background: var(--acid); box-shadow: 0 0 0 4px rgba(223,255,114,.12); flex: 0 0 auto; }
 .identity-label { margin: 13px 3px 0; color: #8da49b; font-size: 11px; }
+.identity-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.identity-sign-out { color: #c5d8d0; font-size: 11px; }
 .main-canvas { min-height: 100vh; margin-left: 248px; padding: 48px clamp(28px, 5vw, 76px) 72px; }
 .mobile-nav { display: none; }
 .page-stack { max-width: 1240px; margin: 0 auto; display: grid; gap: 34px; }
@@ -155,6 +157,13 @@ h1, h2, h3, p { margin-top: 0; }
 .boundary-table strong { font-size: 13px; }
 .boundary-table p { margin: 4px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
 .standalone-message { max-width: 780px; margin: 12vh auto; padding: 30px; }
+.auth-canvas { min-height: 100vh; padding: clamp(24px, 7vw, 80px); display: grid; place-items: center; }
+.auth-card { width: min(100%, 680px); padding: clamp(28px, 6vw, 58px); border: 1px solid var(--line); border-radius: 24px; background: var(--paper); box-shadow: var(--shadow); }
+.auth-wordmark { margin-bottom: 54px; color: var(--deep); }
+.auth-card h1 { margin-bottom: 18px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(40px, 7vw, 62px); font-weight: 500; letter-spacing: -.045em; line-height: 1; }
+.auth-message { margin: 24px 0 0; padding: 12px 14px; border-radius: 10px; background: #fff4dc; color: #655520; font-size: 13px; }
+.auth-button { width: 100%; margin-top: 30px; min-height: 50px; }
+.auth-boundary { margin-top: 26px; }
 
 @media (max-width: 1050px) {
   .side-rail { width: 208px; }
