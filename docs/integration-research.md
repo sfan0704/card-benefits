@@ -6,17 +6,21 @@ Identify which credit cards a user holds through consent-based issuer connection
 
 ## Current findings
 
+The detailed public-document spike is recorded in [CAR-6: privacy-minimal connected-card discovery](spikes/CAR-6-connected-card-discovery.md).
+
+The current decision is provisional: evaluate Akoya Account Information first, preserve manual card entry, and do not select a production connector until hands-on issuer tests and pricing are complete.
+
 ### Akoya
 
-Akoya's standalone Account Information product is the closest fit discovered so far. Its documented response can include a persistent account identifier, display number, product name, account type, status, line of business, and provider-specific attributes without requiring its Balances or Transactions products.
+Akoya's standalone Account Information product is the closest fit discovered so far. Its documented response can include a persistent account identifier, display number, marketed product name, account type, status, line of business, and provider-specific attributes without requiring its Balances or Transactions products.
 
 ### Plaid
 
-Plaid can return account type, subtype, name, official name, mask, and an opaque account identifier. However, Link requires initialization with a supported product; there is no dedicated account-identification-only product. Account responses also contain balance fields even when the application discards them.
+Plaid can return account type, subtype, name, official name, mask, and an opaque account identifier. However, Link requires initialization with a supported product; there is no dedicated account-identification-only product. Account responses also contain balance fields even when the application discards them, and credit-card-compatible product choices collect broader data than this MVP needs.
 
 ### MX
 
-MX exposes account metadata and a rewards product that can associate a connected account with a credit-card product. The documented rewards workflow is connected to broader account aggregation and includes beta response behavior, so its data-minimization characteristics need validation.
+MX exposes account metadata and a beta rewards product that can associate a connected account with a credit-card product. Transaction aggregation can be disabled for some connection flows, but the documented rewards workflow gathers broader account and transaction data, so its data-minimization characteristics require validation.
 
 ### Direct issuer APIs
 
@@ -52,7 +56,7 @@ Measure:
 
 ## Decision gate
 
-Do not select the application architecture around a provider until the spike demonstrates that at least Amex, Chase, and Citi cards can be discovered and mapped with acceptable reliability. Always preserve manual card entry as a fallback.
+Do not select the application architecture around a provider until the hands-on phase demonstrates that at least Amex, Chase, and Citi cards can be discovered and mapped with acceptable reliability. Always preserve manual card entry as a fallback.
 
 ## Primary references
 

@@ -26,8 +26,9 @@ Issuer and open-banking connections are used to identify which cards a user hold
 - [Product brief](docs/product-brief.md)
 - [Data boundaries](docs/data-boundaries.md)
 - [Integration research](docs/integration-research.md)
+- [CAR-6 connected-card feasibility spike](docs/spikes/CAR-6-connected-card-discovery.md)
 - [Linear MVP project](https://linear.app/card-benefits/project/mvp-178adfc597d5)
 
 ## Status
 
-Product definition and integration feasibility research.
+Connected-card discovery feasibility is in progress. Akoya Account Information is the provisional first candidate; issuer testing and commercial validation remain open.
