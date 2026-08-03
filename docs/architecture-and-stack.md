@@ -1,7 +1,7 @@
 # Architecture and implementation stack
 
 - Status: adopted for local implementation; production provisioning pending
-- Decision date: 2026-08-02
+- Decision date: 2026-08-03 (revised after solo-operations and cost review)
 - Linear parent: [CAR-11](https://linear.app/card-benefits/issue/CAR-11)
 - Scope: transaction-free MVP for an individual account
 
@@ -11,13 +11,13 @@ Build Card Benefits as a single TypeScript web application with:
 
 - **Next.js App Router** for server-rendered pages, server actions, and route handlers
 - **Node.js 24 LTS** and npm for a current, supported runtime with minimal tooling
-- **Auth0 Regular Web Application** for hosted authentication and encrypted `HttpOnly` application sessions
+- **Supabase Auth with Google OAuth** for private-beta sign-in, using a strict server-only session pattern
 - **Supabase Postgres** for the canonical catalog, private user data, Row Level Security, migrations, scheduled database work, and encrypted connector secrets
 - **Vercel** for web deployment, preview deployments, HTTPS, and scheduled HTTP work when needed
 - **GitHub Actions** for validation and deployment gates
 - **Vitest, React Testing Library, Playwright, and pgTAP** for domain, component, end-to-end, schema, and tenant-isolation tests
 
-The browser never talks directly to the database and never receives Supabase or provider tokens. Next.js is a Backend for Frontend: it resolves the Auth0 session on the server, validates the request, calls Supabase with a short-lived Auth0 identity token, and relies on Postgres RLS as a second authorization boundary.
+The browser never talks directly to the database, and browser JavaScript never receives Supabase session or provider tokens. Next.js is a Backend for Frontend: it resolves Supabase Auth access and refresh tokens from `Secure`, `HttpOnly` cookies in request-scoped server code, validates the request, calls the Supabase Data API with the user's short-lived access token, and relies on Postgres RLS as a second authorization boundary.
 
 Provider-assisted card discovery remains behind a feature flag until CAR-20/21/22 prove an approved metadata-only configuration. The complete manual MVP can ship without any financial-data provider.
 
@@ -27,14 +27,14 @@ Provider-assisted card discovery remains behind a feature flag until CAR-20/21/2
 
 - One language and one deployable application reduce context switching.
 - Next.js covers public pages, authenticated UI, server endpoints, and background-trigger endpoints without a separate API service.
-- Managed Auth0, Postgres, backups, TLS, and deployments avoid operating security-critical infrastructure alone.
+- One Supabase project supplies authentication, Postgres, RLS, Vault, and Cron; Vercel supplies the web runtime and TLS. This keeps the deployed stack to two platforms.
 - SQL migrations and RLS make the ownership contract inspectable and testable.
 - The stack can start locally and on free development tiers, then move to paid production without rewriting the domain.
 
 ### Privacy fit
 
-- Auth0's Next.js SDK uses encrypted application-session cookies with `HttpOnly` always enabled; secure cookies are enforced in production.
-- The Auth0/Supabase integration lets Postgres evaluate RLS from Auth0 JWT claims.
+- Supabase documents `HttpOnly` access and refresh token cookies as supported for a traditional server-only web application. Card Benefits adopts that narrower pattern and does not create a browser Supabase client.
+- Supabase Auth and the Data API share the same verified JWT and `authenticated` database role, avoiding a second identity vendor and token bridge.
 - All application data access stays server-side, so the browser receives rendered/validated data rather than a general database client.
 - Supabase Vault supports authenticated encryption for future provider tokens, including encrypted backups.
 - A strict schema and allowlisted connector adapter can reject prohibited provider fields before persistence.
@@ -49,9 +49,9 @@ Provider-assisted card discovery remains behind a feature flag until CAR-20/21/2
 
 ```mermaid
 flowchart LR
-    U["User browser"] -->|"HTTPS + encrypted HttpOnly session"| W["Next.js on Vercel"]
-    W -->|"OIDC login / session"| A["Auth0"]
-    W -->|"User-scoped JWT"| API["Supabase Data API"]
+    U["User browser"] -->|"HTTPS + Secure HttpOnly session cookies"| W["Next.js on Vercel"]
+    W -->|"Server-only PKCE login / refresh / logout"| A["Supabase Auth"]
+    W -->|"User-scoped Supabase JWT"| API["Supabase Data API"]
     API -->|"RLS enforced"| P[("Postgres")]
 
     P --> C["Catalog + citations"]
@@ -73,14 +73,14 @@ The provider path is disabled until its field contract passes CAR-7 and the prov
 
 | Option | Advantages | Reason not selected |
 | --- | --- | --- |
-| Supabase Auth + Next.js + Supabase | One fewer vendor and very direct RLS integration | Standard rich-client Supabase sessions require browser-readable refresh/session material; Supabase's current guidance says `HttpOnly` is not the normal model. That conflicts with CAR-7's stricter session contract. |
+| Auth0 + Next.js + Supabase | Encrypted `HttpOnly` application sessions and a mature identity boundary | Adds a third deployed platform, a separate tenant and SDK, and Auth0-to-Supabase claim/token integration. The MVP can preserve the `HttpOnly` boundary with Supabase Auth's documented server-only web-app pattern. Reconsider Auth0 if that pattern fails the CAR-13 executable security tests. |
 | Clerk + Supabase | Excellent UI and straightforward Next.js integration | Clerk's short-lived `__session` token is intentionally browser-readable. Strong for many products, but not the strictest match for this MVP. |
 | Auth.js/Better Auth + Postgres | Open source, full control, fewer identity-vendor dependencies | More responsibility for password/email/session operations and security upgrades than this solo project should own initially. |
 | Separate React SPA and API service | Clear service boundary | Two deployables, browser token handling, CORS, and duplicated tooling add cost without an MVP benefit. |
 | Firebase/Firestore | Fast authentication and managed backend | The temporal/versioned relational model, append-only ledgers, constraints, and owner-scoped joins fit PostgreSQL better. |
 | Fully self-hosted Postgres, auth, and app | Maximum control | Backups, patching, monitoring, TLS, incident response, and uptime are too much operational burden for the current project. |
 
-Auth0 is replaceable behind an application identity interface. The database stores an internal user UUID plus the Auth0 subject mapping, so a future identity migration does not require changing every owner ID.
+Supabase Auth is replaceable behind an application identity interface. The database stores an internal user UUID plus the verified Supabase issuer/subject mapping, so a future identity migration does not require changing every owner ID.
 
 ## Runtime and application structure
 
@@ -147,7 +147,7 @@ tests/
 
 ### Module rules
 
-- `domain` contains pure business rules and knows nothing about Next.js, Auth0, or Supabase clients.
+- `domain` contains pure business rules and knows nothing about Next.js or Supabase clients.
 - `server` contains all secrets, session resolution, data access, jobs, and connector adapters.
 - `components` receive already-authorized view models; they do not query tables.
 - `app` coordinates routing and renders server components by default.
@@ -157,36 +157,47 @@ tests/
 
 ## Authentication
 
-### Auth0 mode
+### Supabase Auth server-only mode
 
-Configure one Auth0 **Regular Web Application**, not a single-page application. Use Universal Login and the current Auth0 Next.js SDK.
+Enable Google OAuth in Supabase Auth for the private beta. Do not enable password, magic-link, phone, anonymous, or additional social providers until there is a product need and their recovery, abuse, delivery, and deletion behavior passes CAR-7.
 
-The SDK's application session is an encrypted cookie. Required configuration:
+Use `@supabase/ssr` only from modules marked `server-only`. Card Benefits intentionally adopts Supabase's traditional server-only web-application pattern:
 
-- `HttpOnly = true` (SDK-enforced)
-- `Secure = true` in every deployed environment
-- `SameSite = Lax` unless a reviewed provider callback proves another value is needed
-- host-only cookie domain
-- rolling and absolute session limits
-- explicit callback/logout/web-origin allowlists
-- no wildcard production callback URLs
+1. A same-origin server action starts Google OAuth using PKCE and redirects to the provider.
+2. A server route handles the allowlisted callback and exchanges the one-time code for a Supabase session.
+3. Server code stores the access and refresh token cookies with `HttpOnly`, `Secure` in deployed environments, `SameSite=Lax`, a host-only domain, and the narrowest practical path.
+4. A Next.js Proxy refreshes the session in request scope and copies every replacement cookie option and no-store response header supplied by `@supabase/ssr`.
+5. Server Components, Server Actions, and Route Handlers create a new request-scoped Supabase client; no client is kept in module/global state.
+6. Browser code never imports `@supabase/supabase-js`, `@supabase/ssr`, a session token, or a general database client.
+
+The official rich-client examples allow browser-readable cookies because client-side Supabase code refreshes the session. That is not this application's mode. Interactive Client Components may manage form state, but all authentication and data operations cross a same-origin server action or route.
+
+Required configuration and tests:
+
+- exact production and preview callback URL allowlists; no wildcard production redirects
+- PKCE, OAuth state, exact redirect, issuer, audience, expiration, and signature verification
+- `HttpOnly` and `SameSite=Lax` on every session-cookie chunk and refresh response
+- `Secure` on every deployed session cookie; localhost is the only exception
+- authenticated and session-refresh routes are dynamic and send `Cache-Control: private, no-store`
+- request-scoped clients only; no session/client state survives between Vercel requests
+- rolling and absolute session limits when supported by the selected Supabase plan
 - recent-authentication check for export, deletion, and connector revocation
-- MFA required for the operator's Auth0 account
+- operator MFA on Supabase and Google Cloud accounts
 
-Authenticated routes are always dynamic and send `Cache-Control: private, no-store`. Never cache a response that reads or refreshes a session.
+`@supabase/ssr` is still documented as beta, so its exact version is pinned. CAR-13 must prove callback, refresh rotation, concurrent requests, logout, cache headers, cookie attributes, and absence from client bundles. Failure of the server-only `HttpOnly` pattern is a production blocker and reopens the Auth0 alternative; it is not permission to weaken CAR-7.
 
 ### Identity mapping
 
 `application_users` stores:
 
 - internal UUID primary key
-- Auth0 issuer
-- Auth0 subject
+- verified Supabase Auth issuer
+- verified Supabase Auth subject
 - account status and timestamps
 
 The unique key is `(auth_issuer, auth_subject)`. No email is required in application tables.
 
-Auth0 adds the literal `role = authenticated` claim required by Supabase third-party authentication. A private Postgres function maps the verified JWT issuer/subject to the internal application user UUID for RLS evaluation.
+Supabase Auth issues the verified JWT and the literal `role = authenticated` database role. A private Postgres function maps its issuer/subject to the internal application user UUID for RLS evaluation.
 
 The mapping function:
 
@@ -198,14 +209,14 @@ The mapping function:
 
 Initial user provisioning is an idempotent, narrowly scoped server operation after authentication. It may create only the caller's mapping and no user-owned domain data.
 
-A synthetic local-auth adapter may exist for automated/local development only. It must require an explicit local flag, refuse to start when Vercel or a production environment is detected, use fixed synthetic identities, and be impossible to select through a browser request. Preview and production always use Auth0.
+A synthetic local-auth adapter may exist for automated/local development only. It must require an explicit local flag, refuse to start when Vercel or a production environment is detected, use fixed synthetic identities, and be impossible to select through a browser request. Preview and production always use Supabase Auth.
 
 ### Session and CSRF behavior
 
 - State-changing operations use same-origin server actions or route handlers.
 - Validate `Origin`/host, use `SameSite`, and include CSRF protection where the framework path does not provide it.
-- OAuth/OIDC state, nonce, PKCE, exact redirects, issuer, audience, and signatures are verified by the SDK/configuration.
-- Logout terminates the local application session and the Auth0 session according to the chosen logout scope.
+- OAuth/OIDC state, PKCE, exact redirects, issuer, audience, expiration, and signatures are verified by the SDK/configuration.
+- Logout runs through a server action, revokes the selected Supabase session scope, and expires every local session-cookie chunk.
 - Account recovery and sensitive changes revoke all application sessions.
 
 ## Database layout
@@ -250,17 +261,17 @@ CI must fail if the secret-key environment name appears in client bundles or cli
 
 ## Data access pattern
 
-1. A request arrives at Next.js with the encrypted Auth0 session cookie.
-2. The server validates/resolves the Auth0 session.
+1. A request arrives at Next.js with `Secure`, `HttpOnly` Supabase Auth session cookies.
+2. A request-scoped server client validates the token claims and refreshes the session when required.
 3. Input is parsed with a strict schema; unknown fields are rejected.
-4. The server obtains the short-lived Auth0 identity token from the server-side session.
-5. A request-scoped Supabase client sends that token to the Data API.
-6. Supabase verifies the Auth0 signature and claims.
-7. RLS maps the issuer/subject to the internal owner and authorizes the row operation.
+4. The same request-scoped server client sends the short-lived Supabase access token to the Data API.
+5. Supabase verifies the signature, claims, expiry, and authenticated database role.
+6. The application mapping resolves the verified issuer/subject to the internal owner UUID.
+7. RLS compares each row's owner to that resolved internal UUID and authorizes the operation.
 8. The server maps the result into an explicit view model.
 9. The response logs only request ID, route, outcome, duration, and sanitized error code.
 
-No Supabase URL/key or Auth0 identity/access token is needed by client JavaScript.
+No Supabase client, project URL/key, session token, or provider token is needed by client JavaScript.
 
 ## Domain and command pattern
 
@@ -393,7 +404,10 @@ The importer uses a dedicated privileged path. It cannot read user-owned tables 
 
 ### Integration tests
 
-- Auth0 subject maps to the correct internal owner
+- Supabase Auth issuer/subject maps to the correct internal owner
+- login callback, refresh rotation, concurrent requests, and logout preserve the server-only session boundary
+- every session cookie is `HttpOnly`, deployed cookies are `Secure`, and refresh responses are private/no-store
+- production builds contain no browser-importable Supabase client or session code
 - server actions reject unauthenticated, cross-user, extra-field, duplicate, and stale requests
 - idempotency prevents duplicate periods/events
 - disconnect preserves the card/ledger and deletes connector references
@@ -429,11 +443,11 @@ Every pull request runs:
 
 Deployments:
 
-- **Local:** local Next.js and Supabase containers, synthetic data
-- **Preview:** Vercel preview + development Auth0 application + development Supabase project containing synthetic data only
-- **Production:** separate Auth0 application/tenant configuration + paid Supabase production project + Vercel production environment
+- **Local:** local Next.js and disposable local PostgreSQL/Supabase services with synthetic identity/data; no hosted dependency is required for domain and database tests
+- **Preview:** Vercel preview + one free development Supabase project containing synthetic users/data only; Google OAuth is enabled only when testing the real login flow
+- **Production:** a separate paid Supabase project + Vercel production environment
 
-Preview code can never point at the production database, Auth0 client, Vault, or provider credentials.
+Preview code can never point at the production Supabase project, Vault, Google OAuth client, or provider credentials.
 
 ## Logging and observability
 
@@ -484,21 +498,24 @@ No authenticated response or session-refresh response may enter a public CDN cac
 - Pin direct dependencies and schedule grouped automated upgrade PRs.
 - Apply security patches promptly after tests pass.
 - Remove unused dependencies and browser scripts.
-- Treat major Next.js/Auth0/Supabase SDK changes as architecture/security reviews.
+- Treat major Next.js or Supabase Auth/SSR SDK changes as architecture/security reviews.
 - Run dependency audit and GitHub dependency alerts; never auto-merge authentication, database, connector, or build-system majors.
 
 ## Cost and account plan
 
 Development can begin at no infrastructure cost using local services and free development accounts.
 
-Expected initial production baseline, based on published pricing on 2026-08-02:
+Expected initial production baseline, based on published pricing on 2026-08-03:
 
 | Service | Development | Production expectation |
 | --- | --- | --- |
-| Auth0 | Free tier | Free tier currently supports up to 25,000 monthly active users; review attack protection/MFA needs before launch |
-| Supabase | Free development project | Pro starts at $25/month and supplies a non-pausing project plus automated backups; required for this production contract |
-| Vercel | Hobby for personal/non-commercial development | Hobby may be enough for private personal use; Pro is currently $20/month when the project becomes commercial or needs Pro controls |
-| Domain/email | Optional during local development | Separate domain and notification-delivery costs if enabled |
+| Supabase Auth + Postgres + Vault + Cron | Free development project: 500 MB database, 50,000 MAU, and social OAuth | Pro starts at $25/month and supplies one non-pausing Micro project, 8 GB database allowance, 100,000 MAU, and seven days of daily backups; required when the beta becomes relied upon |
+| Vercel | Hobby for personal/non-commercial development | Hobby may be enough for private personal use; Pro is currently $20/month when the project becomes commercial or needs Pro controls/usage |
+| GitHub | Free private repository and included Actions minutes | Expected to remain on Free for the solo MVP |
+| Google OAuth | No separate application subscription for the selected sign-in flow | Recheck Google platform terms and quotas before public launch |
+| Domain/email | Optional during local development | A domain is a separate annual cost; no email-delivery service is needed while sign-in is Google-only and reminders stay in-app |
+
+Expected operating cost is $0/month during development, approximately $25/month for a dependable private beta on Supabase Pro with Vercel Hobby when eligible, and approximately $45/month after Vercel Pro is required. Provider API pricing is separate, can be materially higher, and is not authorized by this decision.
 
 Set provider spend caps and alerts. Pricing and terms must be rechecked immediately before any purchase.
 
@@ -507,7 +524,7 @@ Set provider spend caps and alerts. Pricing and terms must be rechecked immediat
 ### Slice 1: private manual benefit ledger
 
 - project scaffold and CI
-- Auth0 session boundary behind an interface, with a local test identity mode only in development
+- Supabase Auth server-only session boundary behind an interface, with a local synthetic identity mode only in development
 - initial Postgres migrations for user, catalog, user card, benefit period, and usage event
 - RLS and two-user isolation tests
 - one synthetic catalog card with monthly benefits
@@ -543,8 +560,9 @@ No production release until:
 
 - CAR-7 and CAR-8 changes are reviewed and merged
 - all owner-scoped schema, RLS, and cross-user tests pass
-- Auth0 application and Supabase third-party integration are configured with production origins/claims
-- operator MFA is enabled on GitHub, Auth0, Supabase, Vercel, domain registrar, and email provider
+- Supabase Auth Google OAuth is configured with exact production origins/callbacks
+- session callback, refresh, cache, logout, and client-bundle tests prove that browser JavaScript cannot read session tokens
+- operator MFA is enabled on GitHub, Supabase, Google Cloud, Vercel, domain registrar, and any future email provider
 - backup, restore, export, deletion, and incident exercises pass with synthetic data
 - authenticated responses are no-store and security headers pass
 - secret scanning finds no credentials or real provider payloads
@@ -555,15 +573,16 @@ No production release until:
 
 - [Next.js App Router](https://nextjs.org/docs/app)
 - [Node.js release schedule](https://nodejs.org/en/about/previous-releases)
-- [Auth0 Next.js quickstart](https://auth0.com/docs/quickstart/webapp/nextjs)
-- [Auth0 Next.js SDK security considerations](https://github.com/auth0/nextjs-auth0/security)
-- [Supabase Auth0 third-party authentication](https://supabase.com/docs/guides/auth/third-party/auth0)
+- [Supabase Auth](https://supabase.com/docs/guides/auth)
+- [Supabase server-side auth](https://supabase.com/docs/guides/auth/server-side)
+- [Supabase session and `HttpOnly` guidance](https://supabase.com/docs/guides/auth/sessions#using-http-only-cookies-to-store-access-and-refresh-tokens)
+- [Supabase SSR advanced and cache guidance](https://supabase.com/docs/guides/auth/server-side/advanced-guide)
+- [Supabase Google OAuth](https://supabase.com/docs/guides/auth/social-login/auth-google)
 - [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
 - [Supabase database testing and pgTAP](https://supabase.com/docs/guides/local-development/testing/overview)
 - [Supabase Vault](https://supabase.com/docs/guides/database/vault)
 - [Supabase Cron](https://supabase.com/docs/guides/cron)
 - [Vercel Cron](https://vercel.com/docs/cron-jobs/manage-cron-jobs)
-- [Auth0 pricing](https://auth0.com/pricing)
 - [Supabase pricing](https://supabase.com/pricing)
 - [Vercel pricing](https://vercel.com/pricing)
 
