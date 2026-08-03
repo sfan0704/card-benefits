@@ -12,6 +12,6 @@ export async function requirePrivateSession(
   }
 
   throw new Error(
-    "Private authentication is not configured. Deployed environments must use the reviewed Auth0 session adapter.",
+    "Private authentication is not configured. Deployed environments must use the reviewed Supabase Auth server adapter.",
   );
 }
