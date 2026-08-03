@@ -38,6 +38,19 @@ Major issuers expose selected APIs, but access is partnership-driven and inconsi
 
 These fields require the application's own catalog, manual user confirmation, or a future issuer-specific integration.
 
+## Benefit-utilization automation
+
+The separate [CAR-23 automatic benefit-utilization spike](spikes/CAR-23-benefit-utilization-automation.md) evaluates whether a future opt-in feature could aggregate issuer-style `used / remaining` benefit progress.
+
+The public-document decision is:
+
+- Akoya, Plaid, and MX do not document a normalized per-benefit utilization feed.
+- Akoya and MX expose selected rewards-balance fields, which are not the same as merchant-credit or airline-fee benefit progress.
+- Plaid, Akoya, and MX transaction products can provide evidence for benefit-specific inference, but doing so requires transaction receipt and an application-owned rules engine.
+- MX Rewards explicitly gathers account and transaction information.
+- No reviewed Amex, Chase, or Citi public catalog exposes cardholder benefit enrollment, earned, remaining, statement-credit, and reversal state as one customer-authorized API.
+- Manual usage remains the MVP source of truth; any automation must be separately opt-in and label values as user-reported, issuer-reported, or transaction-inferred.
+
 ## Feasibility spike
 
 Evaluate Akoya, Plaid, and MX against representative Amex, Chase, Citi, Capital One, Bank of America, Wells Fargo, and U.S. Bank accounts.

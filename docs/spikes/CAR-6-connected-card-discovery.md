@@ -14,6 +14,8 @@ Do not make a final provider selection yet. Public documentation cannot prove is
 - [CAR-21: Plaid trial validation](https://linear.app/card-benefits/issue/CAR-21/run-plaid-credit-card-discovery-trial-validation)
 - [CAR-22: MX transaction-free aggregation and Rewards validation](https://linear.app/card-benefits/issue/CAR-22/run-mx-transaction-free-aggregation-and-rewards-validation)
 
+[CAR-23: automatic benefit-utilization data feasibility](CAR-23-benefit-utilization-automation.md) separately evaluates whether a future opt-in feature could obtain or infer per-benefit used and remaining amounts. It does not expand CAR-6's transaction-free card-discovery scope.
+
 Manual card entry remains a first-class path regardless of the final provider choice.
 
 ## Product constraints

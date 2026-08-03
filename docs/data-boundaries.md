@@ -46,3 +46,17 @@ The application must not receive, store, log, or display:
 - Revoke provider access when a user disconnects or deletes their account.
 - Support export and deletion of user-maintained data.
 - Document every external data field received, persisted, discarded, and displayed.
+
+## Unapproved future research
+
+[CAR-23](spikes/CAR-23-benefit-utilization-automation.md) evaluates whether a future, separately opt-in feature could infer benefit usage from transactions or receive issuer-reported benefit state. That research does not authorize transaction receipt in the MVP.
+
+Before any transaction-derived implementation, CAR-7 must explicitly approve or reject:
+
+- transient transaction processing
+- the provider products and exact fields received
+- consent and disconnect language
+- in-memory discard and persistence allowlists
+- logging, analytics, support, and incident controls
+- derived benefit-event retention and deletion
+- source, confidence, correction, and reversal behavior
