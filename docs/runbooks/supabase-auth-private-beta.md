@@ -1,7 +1,7 @@
 # Supabase Auth private-beta setup
 
 - Linear: [CAR-13](https://linear.app/card-benefits/issue/CAR-13)
-- Status: production cutover, forced refresh, hosted two-user isolation, session revocation, account deletion, and logical recovery exercises complete; direct deployed cookie inspection remains
+- Status: all CAR-13 production, isolation, session, deletion, and logical recovery validation gates complete
 - Scope: Google-only sign-in for the private beta
 
 This runbook provisions no infrastructure by itself. Do not place project keys, Google secrets, session cookies, user emails, or screenshots in GitHub or Linear.
@@ -40,6 +40,7 @@ Provisioned on 2026-08-03:
 - simultaneous authenticated requests: passed with two Chrome tabs on the same session
 - public response caching: `/use-soon`, `/sign-in`, and `/auth/callback` returned private/no-store policy (the protected route redirected while signed out)
 - production bundle inspection: all nine application script bundles passed checks for Supabase project references, publishable/service-role keys, browser Supabase clients, and token-shaped values
+- direct deployed cookie inspection: passed for every `card-benefits-auth` cookie chunk; each is host-only, `HttpOnly`, `Secure`, `SameSite=Lax`, and rooted at `/`
 - production account controls: signed-in Settings renders the server export link and operator-assisted deletion request form
 - production account permissions: authenticated can export and request deletion; authenticated cannot complete deletion; anonymous cannot export
 - forced refresh rotation: passed after temporarily setting access-token lifetime to 60 seconds, issuing a fresh session, and loading two protected routes simultaneously after expiry
