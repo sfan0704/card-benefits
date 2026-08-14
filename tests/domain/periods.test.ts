@@ -75,7 +75,6 @@ describe("benefit period resolution", () => {
       timezone: "America/New_York",
     });
 
-    if (februaryCycle.kind === "rolling_window") throw new Error("Expected a fixed period");
     const marchCycle = nextFixedPeriod(februaryCycle, schedule);
     assert.deepEqual(marchCycle, {
       kind: "statement_cycle",
@@ -90,7 +89,6 @@ describe("benefit period resolution", () => {
   it("preserves a leap-day anniversary across successive periods", () => {
     const schedule = { kind: "cardmember_year" as const, timezone: "UTC", anniversaryMonth: 2, anniversaryDay: 29 };
     const period2027 = resolveBenefitWindow(schedule, "2027-02-28");
-    if (period2027.kind === "rolling_window") throw new Error("Expected a fixed period");
     const period2028 = nextFixedPeriod(period2027, schedule);
     assert.equal(period2028.startsOn, "2028-02-29");
     assert.equal(period2028.endsOn, "2029-02-28");
