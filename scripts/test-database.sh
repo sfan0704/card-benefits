@@ -43,6 +43,13 @@ else
 fi
 
 "${PSQL[@]}" -f supabase/tests/database/bootstrap.sql >/dev/null
-"${PSQL[@]}" -f supabase/migrations/20260803000100_private_manual_ledger.sql >/dev/null
+for migration in supabase/migrations/*.sql; do
+  "${PSQL[@]}" -f "${migration}" >/dev/null
+done
 "${PSQL[@]}" -f supabase/seed.sql >/dev/null
-"${PSQL[@]}" -f supabase/tests/database/private_manual_ledger_test.sql
+for database_test in supabase/tests/database/*_test.sql; do
+  "${PSQL[@]}" -f "${database_test}"
+done
+for operator_test in supabase/tests/operator/*.sql; do
+  "${PSQL[@]}" -f "${operator_test}"
+done

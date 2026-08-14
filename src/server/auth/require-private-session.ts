@@ -1,8 +1,16 @@
+import { redirect } from "next/navigation";
+
 import {
   createLocalSyntheticIdentityProvider,
   type RuntimeEnvironment,
   type SessionIdentity,
 } from "./session-boundary.ts";
+import {
+  AuthBoundaryError,
+  ensureApplicationUser,
+  readVerifiedSupabaseIdentity,
+} from "./supabase-auth-adapter.ts";
+import { createSupabaseServerClient } from "./supabase-server-client.ts";
 
 export async function requirePrivateSession(
   environment: RuntimeEnvironment = process.env,
@@ -11,7 +19,13 @@ export async function requirePrivateSession(
     return createLocalSyntheticIdentityProvider(environment).requireIdentity();
   }
 
-  throw new Error(
-    "Private authentication is not configured. Deployed environments must use the reviewed Supabase Auth server adapter.",
-  );
+  const client = await createSupabaseServerClient(environment, false);
+  try {
+    const identity = await readVerifiedSupabaseIdentity(client);
+    await ensureApplicationUser(client);
+    return identity;
+  } catch (error) {
+    if (error instanceof AuthBoundaryError && error.code === "SESSION_INVALID") redirect("/sign-in");
+    throw error;
+  }
 }

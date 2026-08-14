@@ -5,10 +5,11 @@ import { PRODUCT_NAVIGATION } from "../product/navigation.ts";
 
 interface AppShellProps {
   children: ReactNode;
+  identityAction?: ReactNode;
   identityLabel: string;
 }
 
-export function AppShell({ children, identityLabel }: AppShellProps) {
+export function AppShell({ children, identityAction, identityLabel }: AppShellProps) {
   return (
     <div className="app-frame">
       <aside className="side-rail">
@@ -34,7 +35,10 @@ export function AppShell({ children, identityLabel }: AppShellProps) {
             <p>No purchase history is connected.</p>
           </div>
         </div>
-        <p className="identity-label">{identityLabel}</p>
+        <div className="identity-row">
+          <p className="identity-label">{identityLabel}</p>
+          {identityAction}
+        </div>
       </aside>
 
       <main className="main-canvas">{children}</main>
