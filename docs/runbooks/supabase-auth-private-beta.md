@@ -6,6 +6,8 @@
 
 This runbook provisions no infrastructure by itself. Do not place project keys, Google secrets, session cookies, user emails, or screenshots in GitHub or Linear.
 
+Database changes after the initial private-beta setup follow the development-first, tracked promotion process in [Supabase migration promotion](./supabase-migration-promotion.md). Do not apply a new hosted migration directly from the SQL editor.
+
 ## Approved defaults and provisioning state
 
 Approved on 2026-08-03:
