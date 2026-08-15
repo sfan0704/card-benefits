@@ -1,0 +1,61 @@
+\set ON_ERROR_STOP on
+
+begin transaction read only;
+
+do $$
+declare
+  tracked_baseline_versions text[];
+begin
+  if to_regclass('app_private.users') is null
+     or to_regclass('app.user_cards') is null
+     or to_regclass('app.benefit_usage_events') is null
+     or to_regprocedure('app_private.current_owner_id()') is null then
+    raise exception 'Schema does not match migration 20260803000100';
+  end if;
+
+  if to_regprocedure('app.ensure_current_user()') is null then
+    raise exception 'Schema does not match migration 20260803000200';
+  end if;
+
+  if to_regprocedure('app.export_current_user_data()') is null
+     or to_regprocedure('app.request_account_deletion()') is null
+     or to_regprocedure('app_private.complete_account_deletion(uuid)') is null then
+    raise exception 'Schema does not match migration 20260803000300';
+  end if;
+
+  if to_regclass('supabase_migrations.schema_migrations') is null then
+    raise notice 'Migration history table is not initialized; verify before repair';
+  else
+    execute $query$
+      select coalesce(array_agg(version::text order by version), array[]::text[])
+      from supabase_migrations.schema_migrations
+      where version::text = any ($1)
+    $query$
+    into tracked_baseline_versions
+    using array[
+      '20260803000100',
+      '20260803000200',
+      '20260803000300'
+    ]::text[];
+
+    raise notice 'Tracked baseline migration versions: %', tracked_baseline_versions;
+  end if;
+end
+$$;
+
+select *
+from (
+  values
+    ('20260803000100', to_regclass('app.user_cards') is not null),
+    ('20260803000200', to_regprocedure('app.ensure_current_user()') is not null),
+    ('20260803000300', to_regprocedure('app.export_current_user_data()') is not null),
+    ('20260803000400', to_regclass('catalog.catalog_packages') is not null),
+    ('20260803000500', to_regclass('app.provider_connections') is not null),
+    ('20260803000600', to_regclass('app.benefit_enrollment_events') is not null),
+    ('20260803000700', to_regclass('app.welcome_offers') is not null),
+    ('20260803000800', to_regclass('app.reminders') is not null),
+    ('20260803000900', to_regprocedure('app.add_manual_card(text,text,text,date)') is not null)
+) as migration_state(migration_version, schema_present)
+order by migration_version;
+
+commit;
