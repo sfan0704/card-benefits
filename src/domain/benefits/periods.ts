@@ -212,7 +212,6 @@ export function nextFixedPeriod(period: FixedBenefitPeriod, schedule?: PeriodSch
       throw new Error("The period schedule does not match the fixed period");
     }
     const resolved = resolveBenefitWindow(schedule, period.endsOn);
-    if (resolved.kind === "rolling_window") throw new Error("Expected a fixed period");
     return resolved;
   }
 
