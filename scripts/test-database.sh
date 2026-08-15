@@ -46,6 +46,9 @@ fi
 for migration in supabase/migrations/*.sql; do
   "${PSQL[@]}" -f "${migration}" >/dev/null
 done
+for preflight in supabase/tests/preflight/*.sql; do
+  "${PSQL[@]}" -f "${preflight}"
+done
 "${PSQL[@]}" -f supabase/seed.sql >/dev/null
 for database_test in supabase/tests/database/*_test.sql; do
   "${PSQL[@]}" -f "${database_test}"
