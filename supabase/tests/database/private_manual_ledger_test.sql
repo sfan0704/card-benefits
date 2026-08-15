@@ -7,11 +7,11 @@ values
 
 insert into app_private.user_identities (owner_user_id, issuer, subject)
 values
-  ('a0000000-0000-0000-0000-000000000001', 'https://identity.example/', 'auth0|user-a'),
-  ('b0000000-0000-0000-0000-000000000002', 'https://identity.example/', 'auth0|user-b');
+  ('a0000000-0000-0000-0000-000000000001', 'https://identity.example/auth/v1', '10000000-0000-4000-8000-000000000001'),
+  ('b0000000-0000-0000-0000-000000000002', 'https://identity.example/auth/v1', '20000000-0000-4000-8000-000000000002');
 
 set role authenticated;
-set request.jwt.claims = '{"iss":"https://identity.example/","sub":"auth0|user-a","role":"authenticated"}';
+set request.jwt.claims = '{"iss":"https://identity.example/auth/v1","sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}';
 
 do $$
 begin
@@ -114,7 +114,7 @@ begin
 end
 $$;
 
-set request.jwt.claims = '{"iss":"https://identity.example/","sub":"auth0|user-b","role":"authenticated"}';
+set request.jwt.claims = '{"iss":"https://identity.example/auth/v1","sub":"20000000-0000-4000-8000-000000000002","role":"authenticated"}';
 
 do $$
 begin
@@ -195,7 +195,7 @@ begin
 end
 $$;
 
-set request.jwt.claims = '{"iss":"https://identity.example/","sub":"auth0|user-a","role":"authenticated"}';
+set request.jwt.claims = '{"iss":"https://identity.example/auth/v1","sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}';
 
 do $$
 begin
