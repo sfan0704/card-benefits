@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "packageId": "example-bank.example-rewards-card.synthetic-2026-01",
+  "kind": "synthetic_fixture",
+  "issuer": {
+    "slug": "example-bank",
+    "displayName": "Example Bank"
+  },
+  "product": {
+    "slug": "example-rewards-card",
+    "displayName": "Example Rewards Card",
+    "network": "Example Network",
+    "versionLabel": "synthetic-2026-01",
+    "effectiveFrom": "2026-01-01",
+    "effectiveTo": null,
+    "annualFee": "95",
+    "currency": "USD",
+    "sourceIds": ["synthetic-source"],
+    "benefits": [
+      {
+        "slug": "example-monthly-credit",
+        "displayName": "Example Monthly Credit",
+        "versionLabel": "synthetic-2026-01",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": null,
+        "allowance": "25",
+        "unit": "currency",
+        "currency": "USD",
+        "schedule": {
+          "kind": "calendar_month",
+          "timezone": "America/New_York",
+          "intervalMonths": null
+        },
+        "enrollmentRequired": false,
+        "instructions": "Use the eligible synthetic credit before the end of each calendar month.",
+        "sourceIds": ["synthetic-source"]
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "synthetic-source",
+      "kind": "synthetic_fixture",
+      "url": "https://example.invalid/card-benefits/synthetic-source",
+      "publisher": "Card Benefits test fixtures",
+      "title": "Synthetic catalog fixture",
+      "retrievedOn": "2026-08-02",
+      "contentFingerprint": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "review": {
+    "status": "approved",
+    "approvedOn": "2026-08-02"
+  }
+}
