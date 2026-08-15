@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   createLocalSyntheticIdentityProvider,
-  projectAuth0SessionClaims,
+  projectSupabaseSessionClaims,
 } from "../../src/server/auth/session-boundary.ts";
 
 describe("server session boundary", () => {
@@ -62,24 +62,29 @@ describe("server session boundary", () => {
     );
   });
 
-  it("projects only the Auth0 issuer and stable subject needed for owner mapping", () => {
-    const identity = projectAuth0SessionClaims({
-      iss: "https://card-benefits-dev.us.auth0.com/",
-      sub: "auth0|synthetic-user",
+  it("projects only the Supabase issuer and stable subject needed for owner mapping", () => {
+    const identity = projectSupabaseSessionClaims({
+      iss: "https://example-project.supabase.co/auth/v1",
+      sub: "10000000-0000-4000-8000-000000000001",
     });
 
     assert.deepEqual(identity, {
-      issuer: "https://card-benefits-dev.us.auth0.com/",
-      subject: "auth0|synthetic-user",
-      authenticationMethod: "auth0",
+      issuer: "https://example-project.supabase.co/auth/v1",
+      subject: "10000000-0000-4000-8000-000000000001",
+      authenticationMethod: "supabase_auth",
     });
     assert.equal("email" in identity, false);
     assert.equal("name" in identity, false);
   });
 
-  it("rejects malformed or insecure Auth0 claims", () => {
-    assert.throws(() => projectAuth0SessionClaims({ iss: "http://issuer.example/", sub: "auth0|user" }), /must use HTTPS/);
-    assert.throws(() => projectAuth0SessionClaims({ iss: "not-a-url", sub: "auth0|user" }), /absolute URL/);
-    assert.throws(() => projectAuth0SessionClaims({ iss: "https://issuer.example/", sub: " " }), /missing issuer or subject/);
+  it("rejects malformed or insecure Supabase claims", () => {
+    const subject = "10000000-0000-4000-8000-000000000001";
+    assert.throws(() => projectSupabaseSessionClaims({ iss: "http://issuer.example/", sub: subject }), /must use HTTPS/);
+    assert.throws(() => projectSupabaseSessionClaims({ iss: "not-a-url", sub: subject }), /absolute URL/);
+    assert.throws(() => projectSupabaseSessionClaims({ iss: "https://issuer.example/", sub: " " }), /missing issuer or subject/);
+    assert.throws(
+      () => projectSupabaseSessionClaims({ iss: "https://issuer.example/", sub: "not-a-uuid" }),
+      /subject must be a UUID/,
+    );
   });
 });
