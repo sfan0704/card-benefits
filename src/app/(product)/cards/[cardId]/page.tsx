@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader, StatePill } from "../../../../components/app-shell.tsx";
+import { CatalogMatchPanel } from "../../../../components/catalog-match-panel.tsx";
 import { ManualBenefitList } from "../../../../components/manual-benefit-list.tsx";
 import { createSupabaseServerClient } from "../../../../server/auth/supabase-server-client.ts";
 import {
@@ -12,6 +13,12 @@ import {
   getCurrentUserCard,
   type ManualCardSummary,
 } from "../../../../server/portfolio/manual-card-adapter.ts";
+import {
+  getCurrentUserCardCatalogStatus,
+  listSupportedCatalogProducts,
+  type CardCatalogStatus,
+  type SupportedCatalogProduct,
+} from "../../../../server/catalog/catalog-match-adapter.ts";
 import {
   getSampleCard,
   type CardViewModel,
@@ -34,7 +41,15 @@ function formatOpenedOn(openedOn: string | null): string {
 }
 
 type HostedCardDetail =
-  | { kind: "found"; card: ManualCardSummary; benefits: readonly ManualBenefitPeriodSummary[]; benefitsUnavailable: boolean }
+  | {
+      kind: "found";
+      card: ManualCardSummary;
+      benefits: readonly ManualBenefitPeriodSummary[];
+      benefitsUnavailable: boolean;
+      catalogStatus: CardCatalogStatus | null;
+      catalogProducts: readonly SupportedCatalogProduct[];
+      catalogUnavailable: boolean;
+    }
   | { kind: "not_found" }
   | { kind: "unavailable" };
 
@@ -43,16 +58,20 @@ async function loadHostedCardDetail(cardId: string): Promise<HostedCardDetail> {
     const client = await createSupabaseServerClient(process.env, false);
     const card = await getCurrentUserCard(client, cardId);
     if (card === null) return { kind: "not_found" };
-    try {
-      return {
-        kind: "found",
-        card,
-        benefits: await listCurrentUserCardBenefits(client, cardId),
-        benefitsUnavailable: false,
-      };
-    } catch {
-      return { kind: "found", card, benefits: [], benefitsUnavailable: true };
-    }
+    const [benefitResult, statusResult, productResult] = await Promise.allSettled([
+      listCurrentUserCardBenefits(client, cardId),
+      getCurrentUserCardCatalogStatus(client, cardId),
+      listSupportedCatalogProducts(client),
+    ]);
+    return {
+      kind: "found",
+      card,
+      benefits: benefitResult.status === "fulfilled" ? benefitResult.value : [],
+      benefitsUnavailable: benefitResult.status === "rejected",
+      catalogStatus: statusResult.status === "fulfilled" ? statusResult.value : null,
+      catalogProducts: productResult.status === "fulfilled" ? productResult.value : [],
+      catalogUnavailable: statusResult.status === "rejected" || productResult.status === "rejected",
+    };
   } catch {
     return { kind: "unavailable" };
   }
@@ -96,6 +115,7 @@ export default async function CardDetailPage({
   const [{ cardId }, query] = await Promise.all([params, searchParams]);
   const created = firstValue(query.created) === "true";
   const usageUpdated = firstValue(query.usage) === "updated";
+  const catalogConfirmed = firstValue(query.catalog) === "confirmed";
   const error = firstValue(query.error);
 
   if (process.env.APP_ENV === "local") {
@@ -144,6 +164,11 @@ export default async function CardDetailPage({
           Your cumulative benefit usage was saved without storing purchases or transactions.
         </p>
       ) : null}
+      {catalogConfirmed ? (
+        <p className="settings-message settings-message-success" role="status">
+          Product confirmed. Current reviewed benefit periods were generated without importing transactions.
+        </p>
+      ) : null}
       {error === "invalid-benefit-total" ? (
         <p className="settings-message settings-message-error" role="alert">
           Enter a cumulative amount from zero through the benefit allowance. No usage was saved.
@@ -152,6 +177,16 @@ export default async function CardDetailPage({
       {error === "benefit-unavailable" ? (
         <p className="settings-message settings-message-error" role="alert">
           Benefit usage is temporarily unavailable or this period is no longer active. No usage was changed.
+        </p>
+      ) : null}
+      {error === "invalid-catalog-match" ? (
+        <p className="settings-message settings-message-error" role="alert">
+          Choose a valid supported product. No catalog match was saved.
+        </p>
+      ) : null}
+      {error === "catalog-match-unavailable" ? (
+        <p className="settings-message settings-message-error" role="alert">
+          Catalog confirmation is unavailable or the card is not eligible. No match or benefit period was changed.
         </p>
       ) : null}
       <PageHeader
@@ -170,6 +205,13 @@ export default async function CardDetailPage({
           <div><div><strong>Catalog-backed periods</strong><p>The application does not infer benefits from a name alone.</p></div><strong>{benefits.length > 0 ? "Available" : "Not confirmed"}</strong></div>
         </div>
       </section>
+
+      <CatalogMatchPanel
+        cardId={card.id}
+        products={detail.catalogProducts}
+        status={detail.catalogStatus}
+        unavailable={detail.catalogUnavailable}
+      />
 
       <ManualBenefitList cardId={card.id} benefits={benefits} unavailable={benefitsUnavailable} />
     </div>
