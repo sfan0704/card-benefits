@@ -66,6 +66,11 @@ from (
         where package_key = 'american-express.platinum-card-us-consumer.2025-09-18'
           and review_status = 'approved'
       )
+    ),
+    (
+      '20260816000200',
+      to_regprocedure('app.set_current_user_benefit_enrollment(uuid,text)') is not null
+        and to_regprocedure('app.set_current_user_benefit_attention_state(uuid,text)') is not null
     )
 ) as migration_state(migration_version, schema_present)
 order by migration_version;

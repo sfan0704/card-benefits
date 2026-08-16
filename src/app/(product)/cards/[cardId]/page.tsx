@@ -115,6 +115,8 @@ export default async function CardDetailPage({
   const [{ cardId }, query] = await Promise.all([params, searchParams]);
   const created = firstValue(query.created) === "true";
   const usageUpdated = firstValue(query.usage) === "updated";
+  const benefitUpdated = firstValue(query.benefit) === "updated";
+  const enrollmentUpdated = firstValue(query.enrollment) === "updated";
   const catalogConfirmed = firstValue(query.catalog) === "confirmed";
   const error = firstValue(query.error);
 
@@ -164,6 +166,16 @@ export default async function CardDetailPage({
           Your cumulative benefit usage was saved without storing purchases or transactions.
         </p>
       ) : null}
+      {benefitUpdated ? (
+        <p className="settings-message settings-message-success" role="status">
+          Benefit tracking status was updated. Your append-only manual history was preserved.
+        </p>
+      ) : null}
+      {enrollmentUpdated ? (
+        <p className="settings-message settings-message-success" role="status">
+          Enrollment status was updated without connecting to or storing issuer credentials.
+        </p>
+      ) : null}
       {catalogConfirmed ? (
         <p className="settings-message settings-message-success" role="status">
           Product confirmed. Current reviewed benefit periods were generated without importing transactions.
@@ -172,6 +184,11 @@ export default async function CardDetailPage({
       {error === "invalid-benefit-total" ? (
         <p className="settings-message settings-message-error" role="alert">
           Enter a cumulative amount from zero through the benefit allowance. No usage was saved.
+        </p>
+      ) : null}
+      {error === "invalid-benefit-state" ? (
+        <p className="settings-message settings-message-error" role="alert">
+          Choose one of the listed benefit states. No benefit history was changed.
         </p>
       ) : null}
       {error === "benefit-unavailable" ? (

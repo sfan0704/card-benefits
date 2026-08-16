@@ -7,11 +7,15 @@ const benefitListSource = readFileSync("src/components/manual-benefit-list.tsx",
 const actionSource = readFileSync("src/server/benefits/actions.ts", "utf8");
 
 describe("manual benefit usage UI boundary", () => {
-  it("collects only a return card id, benefit period id, and cumulative total", () => {
-    const inputNames = [...benefitListSource.matchAll(/<input\b[^>]*\bname="([^"]+)"/g)]
-      .map((match) => match[1]);
+  it("collects only routing ids, a cumulative total, and explicit benefit states", () => {
+    const controlNames = [
+      ...benefitListSource.matchAll(/<(?:input|button)\b[^>]*\bname="([^"]+)"/g),
+    ].map((match) => match[1]);
 
-    assert.deepEqual(inputNames, ["cardId", "benefitPeriodId", "reportedTotal"]);
+    assert.deepEqual(
+      [...new Set(controlNames)].sort(),
+      ["attentionState", "benefitPeriodId", "cardId", "enrollmentState", "reportedTotal"],
+    );
   });
 
   it("does not ask for transactions, merchants, balances, or payment-card data", () => {
@@ -31,12 +35,19 @@ describe("manual benefit usage UI boundary", () => {
     }
     assert.match(benefitListSource, /cumulative/i);
     assert.match(benefitListSource, /Do not enter purchases or merchants/);
+    assert.match(actionSource, /setCurrentUserBenefitEnrollment/);
+    assert.match(actionSource, /setCurrentUserBenefitAttentionState/);
   });
 
   it("preserves explicit success, invalid, unavailable, and empty states", () => {
     assert.match(detailPageSource, /firstValue\(query\.usage\) === "updated"/);
     assert.match(detailPageSource, /invalid-benefit-total/);
+    assert.match(detailPageSource, /invalid-benefit-state/);
+    assert.match(detailPageSource, /firstValue\(query\.enrollment\) === "updated"/);
+    assert.match(detailPageSource, /firstValue\(query\.benefit\) === "updated"/);
     assert.match(benefitListSource, /Benefits temporarily unavailable/);
     assert.match(benefitListSource, /No active reviewed benefits are attached yet/);
+    assert.match(benefitListSource, /Enrollment unknown/);
+    assert.match(benefitListSource, /Restore active tracking/);
   });
 });

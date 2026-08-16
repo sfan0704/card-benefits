@@ -9,6 +9,8 @@ import {
 
 export type ManualBenefitUsageState = "unknown" | "unused" | "partial" | "used" | "skipped" | "unavailable";
 export type ManualBenefitUnit = "currency" | "points" | "uses";
+export type ManualBenefitEnrollmentState = "not_required" | "unknown" | "enrolled" | "not_enrolled";
+export type ManualBenefitAttentionState = "available" | "skipped" | "unavailable" | "unknown";
 
 export interface ManualBenefitPeriodSummary {
   periodId: string;
@@ -25,6 +27,9 @@ export interface ManualBenefitPeriodSummary {
   usedAmount: DecimalString | null;
   remainingAmount: DecimalString | null;
   eventCount: number;
+  enrollmentRequired: boolean;
+  enrollmentState: ManualBenefitEnrollmentState;
+  enrollmentEventCount: number;
 }
 
 export type ManualBenefitErrorCode = "INVALID_INPUT" | "LIST_FAILED" | "UPDATE_FAILED";
@@ -50,6 +55,23 @@ const USAGE_STATES = new Set<ManualBenefitUsageState>([
   "used",
   "skipped",
   "unavailable",
+]);
+const ENROLLMENT_STATES = new Set<ManualBenefitEnrollmentState>([
+  "not_required",
+  "unknown",
+  "enrolled",
+  "not_enrolled",
+]);
+const ENROLLMENT_COMMAND_STATES = new Set<ManualBenefitEnrollmentState>([
+  "unknown",
+  "enrolled",
+  "not_enrolled",
+]);
+const ATTENTION_STATES = new Set<ManualBenefitAttentionState>([
+  "available",
+  "skipped",
+  "unavailable",
+  "unknown",
 ]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -111,6 +133,9 @@ function parseBenefitPeriod(value: unknown): ManualBenefitPeriodSummary {
     || value.instructions.trim().length === 0
     || typeof value.usage_state !== "string"
     || !USAGE_STATES.has(value.usage_state as ManualBenefitUsageState)
+    || typeof value.enrollment_required !== "boolean"
+    || typeof value.enrollment_state !== "string"
+    || !ENROLLMENT_STATES.has(value.enrollment_state as ManualBenefitEnrollmentState)
   ) {
     throw new ManualBenefitError("LIST_FAILED");
   }
@@ -119,6 +144,7 @@ function parseBenefitPeriod(value: unknown): ManualBenefitPeriodSummary {
   const usedAmount = value.used_amount === null ? null : databaseDecimal(value.used_amount);
   const remainingAmount = value.remaining_amount === null ? null : databaseDecimal(value.remaining_amount);
   const eventCount = databaseCount(value.event_count);
+  const enrollmentEventCount = databaseCount(value.enrollment_event_count);
   const unit = value.unit as ManualBenefitUnit;
   const currency = value.currency;
   const usageState = value.usage_state as ManualBenefitUsageState;
@@ -127,6 +153,7 @@ function parseBenefitPeriod(value: unknown): ManualBenefitPeriodSummary {
     allowance === null
     || compareDecimals(allowance, "0") <= 0
     || eventCount === null
+    || enrollmentEventCount === null
     || ((usedAmount === null) !== (remainingAmount === null))
     || (usedAmount !== null && (
       compareDecimals(usedAmount, "0") < 0
@@ -142,6 +169,8 @@ function parseBenefitPeriod(value: unknown): ManualBenefitPeriodSummary {
     || (usageState === "used" && usedAmount !== null && compareDecimals(usedAmount, allowance) !== 0)
     || (unit === "currency" && (currency === null || !ISO_CURRENCY_PATTERN.test(currency)))
     || (unit !== "currency" && currency !== null)
+    || (!value.enrollment_required && value.enrollment_state !== "not_required")
+    || (value.enrollment_required && value.enrollment_state === "not_required")
   ) {
     throw new ManualBenefitError("LIST_FAILED");
   }
@@ -161,6 +190,9 @@ function parseBenefitPeriod(value: unknown): ManualBenefitPeriodSummary {
     usedAmount,
     remainingAmount,
     eventCount,
+    enrollmentRequired: value.enrollment_required,
+    enrollmentState: value.enrollment_state as ManualBenefitEnrollmentState,
+    enrollmentEventCount,
   };
 }
 
@@ -208,4 +240,48 @@ export async function setCurrentUserBenefitTotal(
     throw new ManualBenefitError("UPDATE_FAILED");
   }
   return data;
+}
+
+function validatePeriodId(value: string): void {
+  if (!UUID_PATTERN.test(value)) throw new ManualBenefitError("INVALID_INPUT");
+}
+
+function parseInsertedEventCount(data: unknown): number {
+  const eventCount = databaseCount(data);
+  if (eventCount === null) throw new ManualBenefitError("UPDATE_FAILED");
+  return eventCount;
+}
+
+export async function setCurrentUserBenefitEnrollment(
+  client: SupabaseClient,
+  benefitPeriodId: string,
+  state: unknown,
+): Promise<number> {
+  validatePeriodId(benefitPeriodId);
+  if (typeof state !== "string" || !ENROLLMENT_COMMAND_STATES.has(state as ManualBenefitEnrollmentState)) {
+    throw new ManualBenefitError("INVALID_INPUT");
+  }
+  const { data, error } = await client.schema("app").rpc("set_current_user_benefit_enrollment", {
+    input_benefit_period_id: benefitPeriodId,
+    input_state: state,
+  });
+  if (error) throw new ManualBenefitError("UPDATE_FAILED");
+  return parseInsertedEventCount(data);
+}
+
+export async function setCurrentUserBenefitAttentionState(
+  client: SupabaseClient,
+  benefitPeriodId: string,
+  state: unknown,
+): Promise<number> {
+  validatePeriodId(benefitPeriodId);
+  if (typeof state !== "string" || !ATTENTION_STATES.has(state as ManualBenefitAttentionState)) {
+    throw new ManualBenefitError("INVALID_INPUT");
+  }
+  const { data, error } = await client.schema("app").rpc("set_current_user_benefit_attention_state", {
+    input_benefit_period_id: benefitPeriodId,
+    input_state: state,
+  });
+  if (error) throw new ManualBenefitError("UPDATE_FAILED");
+  return parseInsertedEventCount(data);
 }

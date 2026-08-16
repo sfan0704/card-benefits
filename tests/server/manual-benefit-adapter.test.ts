@@ -7,6 +7,8 @@ import {
   listCurrentUserCardBenefits,
   ManualBenefitError,
   normalizeReportedBenefitTotal,
+  setCurrentUserBenefitAttentionState,
+  setCurrentUserBenefitEnrollment,
   setCurrentUserBenefitTotal,
 } from "../../src/server/benefits/manual-benefit-adapter.ts";
 
@@ -45,6 +47,9 @@ const benefitRow = {
   used_amount: "8.33",
   remaining_amount: "16.67",
   event_count: 1,
+  enrollment_required: true,
+  enrollment_state: "not_enrolled",
+  enrollment_event_count: 1,
 };
 
 describe("manual benefit usage server adapter", () => {
@@ -86,6 +91,9 @@ describe("manual benefit usage server adapter", () => {
       usedAmount: "8.33",
       remainingAmount: "16.67",
       eventCount: 1,
+      enrollmentRequired: true,
+      enrollmentState: "not_enrolled",
+      enrollmentEventCount: 1,
     });
     assert.deepEqual(observedArgs, { input_card_id: CARD_ID });
   });
@@ -122,6 +130,47 @@ describe("manual benefit usage server adapter", () => {
     assert.equal(unused?.usedAmount, "0");
   });
 
+  it("updates enrollment and attention through narrow owner-derived commands", async () => {
+    const calls: Array<{ name: string; args: Record<string, unknown> | undefined }> = [];
+    const client = fakeClient(async (name, args) => {
+      calls.push({ name, args });
+      return { data: "1", error: null };
+    });
+
+    assert.equal(await setCurrentUserBenefitEnrollment(client, PERIOD_ID, "enrolled"), 1);
+    assert.equal(await setCurrentUserBenefitAttentionState(client, PERIOD_ID, "skipped"), 1);
+    assert.deepEqual(calls, [
+      {
+        name: "set_current_user_benefit_enrollment",
+        args: { input_benefit_period_id: PERIOD_ID, input_state: "enrolled" },
+      },
+      {
+        name: "set_current_user_benefit_attention_state",
+        args: { input_benefit_period_id: PERIOD_ID, input_state: "skipped" },
+      },
+    ]);
+    for (const call of calls) {
+      for (const prohibited of ["owner", "transaction", "merchant", "balance", "card_number", "access_token"]) {
+        assert.equal(Object.keys(call.args ?? {}).some((key) => key.includes(prohibited)), false);
+      }
+    }
+  });
+
+  it("rejects unsupported enrollment and attention states before an RPC call", async () => {
+    const client = fakeClient(async () => {
+      throw new Error("RPC should not be called");
+    });
+
+    await assert.rejects(
+      setCurrentUserBenefitEnrollment(client, PERIOD_ID, "selected_option"),
+      (error: unknown) => error instanceof ManualBenefitError && error.code === "INVALID_INPUT",
+    );
+    await assert.rejects(
+      setCurrentUserBenefitAttentionState(client, PERIOD_ID, "completed"),
+      (error: unknown) => error instanceof ManualBenefitError && error.code === "INVALID_INPUT",
+    );
+  });
+
   it("fails closed for malformed rows, direct ids, and RPC failures", async () => {
     const malformed = fakeClient(async () => ({ data: [{ ...benefitRow, remaining_amount: "99" }], error: null }));
     await assert.rejects(
@@ -138,6 +187,10 @@ describe("manual benefit usage server adapter", () => {
     await assert.rejects(
       listCurrentUserCardBenefits(failed, "not-a-uuid"),
       (error: unknown) => error instanceof ManualBenefitError && error.code === "INVALID_INPUT",
+    );
+    await assert.rejects(
+      setCurrentUserBenefitEnrollment(failed, PERIOD_ID, "enrolled"),
+      (error: unknown) => error instanceof ManualBenefitError && error.code === "UPDATE_FAILED",
     );
   });
 });
