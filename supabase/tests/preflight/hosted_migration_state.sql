@@ -56,7 +56,8 @@ from (
     ('20260803000800', to_regclass('app.reminders') is not null),
     ('20260803000900', to_regprocedure('app.add_manual_card(text,text,text,date)') is not null),
     ('20260803001000', to_regprocedure('app.set_current_user_benefit_total(uuid,numeric)') is not null),
-    ('20260803001100', to_regprocedure('app.list_current_user_use_soon_benefits()') is not null)
+    ('20260803001100', to_regprocedure('app.list_current_user_use_soon_benefits()') is not null),
+    ('20260803001200', to_regprocedure('app.confirm_current_user_card_product(uuid,uuid)') is not null)
 ) as migration_state(migration_version, schema_present)
 order by migration_version;
 
