@@ -26,8 +26,9 @@ Issuer and open-banking connections are used to identify which cards a user hold
 - [Product brief](docs/product-brief.md)
 - [Data boundaries](docs/data-boundaries.md)
 - [Integration research](docs/integration-research.md)
+- [Reviewed catalog publication runbook](docs/runbooks/catalog-publication.md)
 - [Linear MVP project](https://linear.app/card-benefits/project/mvp-178adfc597d5)
 
 ## Status
 
-Product definition and integration feasibility research.
+Private MVP implementation in progress. Authentication, tenant isolation, manual card entry, catalog matching, manual benefit usage, and the owner-scoped Use Soon queue are deployed.

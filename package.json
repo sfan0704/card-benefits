@@ -10,6 +10,7 @@
     "dev": "next dev",
     "dev:local": "APP_ENV=local ALLOW_LOCAL_SYNTHETIC_AUTH=true next dev",
     "build": "next build",
+    "catalog:compile": "node scripts/compile-catalog-publication.ts",
     "catalog:validate": "node scripts/validate-catalog.ts",
     "start": "next start",
     "typecheck": "tsc --noEmit",

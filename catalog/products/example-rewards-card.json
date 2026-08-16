@@ -1,10 +1,11 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "packageId": "example-bank.example-rewards-card.synthetic-2026-01",
   "kind": "synthetic_fixture",
   "issuer": {
     "slug": "example-bank",
-    "displayName": "Example Bank"
+    "displayName": "Example Bank",
+    "sourceDomains": ["example.invalid"]
   },
   "product": {
     "slug": "example-rewards-card",
@@ -15,7 +16,13 @@
     "effectiveTo": null,
     "annualFee": "95",
     "currency": "USD",
-    "sourceIds": ["synthetic-source"],
+    "citations": [
+      {
+        "sourceId": "synthetic-source",
+        "locator": "Synthetic fixture product section",
+        "claimSummary": "Supports the synthetic product identity, annual fee, and effective date used by tests."
+      }
+    ],
     "benefits": [
       {
         "slug": "example-monthly-credit",
@@ -33,7 +40,13 @@
         },
         "enrollmentRequired": false,
         "instructions": "Use the eligible synthetic credit before the end of each calendar month.",
-        "sourceIds": ["synthetic-source"]
+        "citations": [
+          {
+            "sourceId": "synthetic-source",
+            "locator": "Synthetic fixture benefit section",
+            "claimSummary": "Supports the synthetic monthly credit amount, cadence, and instructions used by tests."
+          }
+        ]
       }
     ]
   },
@@ -50,6 +63,12 @@
   ],
   "review": {
     "status": "approved",
-    "approvedOn": "2026-08-02"
+    "approvedOn": "2026-08-02",
+    "reviewedBy": "repository-test-reviewer"
+  },
+  "publication": {
+    "nextVerificationOn": "2027-08-02",
+    "importedBy": "repository-test-publisher",
+    "changeSummary": "Maintain the complete synthetic package used by catalog validation tests."
   }
 }
