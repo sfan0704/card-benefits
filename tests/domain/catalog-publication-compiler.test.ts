@@ -10,6 +10,14 @@ import { validateCatalogPackage } from "../../src/catalog/validate-package.ts";
 
 const fixturePath = new URL("../fixtures/catalog/publishable-example-card.json", import.meta.url);
 const goldenSqlPath = new URL("../../supabase/tests/fixtures/catalog_publication_compiler.sql", import.meta.url);
+const amexPackagePath = new URL(
+  "../../catalog/products/american-express/platinum-card-us-consumer-2025-refresh.json",
+  import.meta.url,
+);
+const amexMigrationPath = new URL(
+  "../../supabase/migrations/20260816000100_publish_amex_platinum_us_consumer.sql",
+  import.meta.url,
+);
 const fixture = JSON.parse(readFileSync(fixturePath, "utf8")) as unknown;
 
 function cloneFixture(): Record<string, unknown> {
@@ -43,6 +51,17 @@ describe("catalog publication compiler", () => {
     assert.match(first, /Compiler''s Example Card/);
     assert.match(first, /commit;\n$/);
     assert.equal(first, readFileSync(goldenSqlPath, "utf8"));
+  });
+
+  it("keeps the reviewed Amex package and checked-in production migration byte-for-byte aligned", () => {
+    const catalogPackage = validateCatalogPackage(
+      JSON.parse(readFileSync(amexPackagePath, "utf8")) as unknown,
+    );
+
+    assert.equal(
+      compileCatalogPublication(catalogPackage),
+      readFileSync(amexMigrationPath, "utf8"),
+    );
   });
 
   it("rejects unapproved, synthetic, and unsafe packages", () => {

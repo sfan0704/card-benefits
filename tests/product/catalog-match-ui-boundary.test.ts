@@ -50,4 +50,11 @@ describe("catalog match UI privacy boundary", () => {
     assert.match(panelSource, /This card stays unmatched/);
     assert.match(panelSource, /Catalog temporarily unavailable/);
   });
+
+  it("labels catalog fees and coverage as published rather than account-specific or exhaustive", () => {
+    assert.match(panelSource, /Published annual fee/);
+    assert.match(panelSource, /not every card feature/);
+    assert.match(panelSource, /account-specific term/);
+    assert.match(panelSource, /Verify current issuer terms/);
+  });
 });

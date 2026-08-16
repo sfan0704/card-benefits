@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 2,
+  "packageId": "american-express.platinum-card-us-consumer.2025-09-18",
+  "kind": "production",
+  "issuer": {
+    "slug": "american-express",
+    "displayName": "American Express",
+    "sourceDomains": ["americanexpress.com"]
+  },
+  "product": {
+    "slug": "platinum-card-us-consumer",
+    "displayName": "The Platinum Card®",
+    "network": "American Express",
+    "versionLabel": "2025-refresh-us-consumer",
+    "effectiveFrom": "2025-09-18",
+    "effectiveTo": null,
+    "annualFee": "895",
+    "currency": "USD",
+    "citations": [
+      {
+        "sourceId": "amex-platinum-2025-refresh-fact-sheet",
+        "locator": "U.S. Consumer Platinum Card overview and annual-fee sections",
+        "claimSummary": "Supports the U.S. consumer Platinum product identity, September 18, 2025 refresh date, and $895 annual fee."
+      }
+    ],
+    "benefits": [
+      {
+        "slug": "hotel-credit",
+        "displayName": "$600 Hotel Credit",
+        "versionLabel": "2025-refresh-us-consumer",
+        "effectiveFrom": "2025-09-18",
+        "effectiveTo": null,
+        "allowance": "300",
+        "unit": "currency",
+        "currency": "USD",
+        "schedule": {
+          "kind": "calendar_half_year",
+          "timezone": "America/New_York",
+          "intervalMonths": null
+        },
+        "enrollmentRequired": false,
+        "instructions": "Use an eligible Card for a qualifying prepaid Fine Hotels + Resorts® or The Hotel Collection booking through American Express Travel. The $300 periods are January through June and July through December; The Hotel Collection requires a two-night minimum.",
+        "citations": [
+          {
+            "sourceId": "amex-platinum-benefit-terms-2026-08-16",
+            "locator": "$600 Hotel Credit terms",
+            "claimSummary": "Supports the $300 January–June and $300 July–December allowances and eligible prepaid Amex Travel booking rules."
+          }
+        ]
+      },
+      {
+        "slug": "resy-credit",
+        "displayName": "$400 Resy Credit",
+        "versionLabel": "2025-refresh-us-consumer",
+        "effectiveFrom": "2025-09-18",
+        "effectiveTo": null,
+        "allowance": "100",
+        "unit": "currency",
+        "currency": "USD",
+        "schedule": {
+          "kind": "calendar_quarter",
+          "timezone": "America/New_York",
+          "intervalMonths": null
+        },
+        "enrollmentRequired": true,
+        "instructions": "Enroll through American Express, then use an eligible Card for qualifying U.S. Resy purchases. The Card Account can receive up to $100 in statement credits each quarter.",
+        "citations": [
+          {
+            "sourceId": "amex-platinum-benefit-terms-2026-08-16",
+            "locator": "$400 Resy Credit terms",
+            "claimSummary": "Supports enrollment, the $100 quarterly allowance, and qualifying U.S. Resy purchases."
+          }
+        ]
+      },
+      {
+        "slug": "digital-entertainment-credit",
+        "displayName": "$300 Digital Entertainment Credit",
+        "versionLabel": "2025-refresh-us-consumer",
+        "effectiveFrom": "2025-09-18",
+        "effectiveTo": null,
+        "allowance": "25",
+        "unit": "currency",
+        "currency": "USD",
+        "schedule": {
+          "kind": "calendar_month",
+          "timezone": "America/New_York",
+          "intervalMonths": null
+        },
+        "enrollmentRequired": true,
+        "instructions": "Enroll through American Express, then pay participating digital-entertainment partners directly with an eligible Card. The Card Account can receive up to $25 in statement credits each month.",
+        "citations": [
+          {
+            "sourceId": "amex-platinum-benefit-terms-2026-08-16",
+            "locator": "$300 Digital Entertainment Credit terms",
+            "claimSummary": "Supports enrollment, the $25 monthly allowance, and direct purchases from participating partners."
+          }
+        ]
+      },
+      {
+        "slug": "lululemon-credit",
+        "displayName": "$300 lululemon Credit",
+        "versionLabel": "2025-refresh-us-consumer",
+        "effectiveFrom": "2025-09-18",
+        "effectiveTo": null,
+        "allowance": "75",
+        "unit": "currency",
+        "currency": "USD",
+        "schedule": {
+          "kind": "calendar_quarter",
+          "timezone": "America/New_York",
+          "intervalMonths": null
+        },
+        "enrollmentRequired": true,
+        "instructions": "Enroll through American Express, then use an eligible Card for qualifying purchases directly from eligible U.S. lululemon stores, the U.S. website, or the app. The Card Account can receive up to $75 each quarter.",
+        "citations": [
+          {
+            "sourceId": "amex-platinum-benefit-terms-2026-08-16",
+            "locator": "$300 lululemon Credit terms",
+            "claimSummary": "Supports enrollment, the $75 quarterly allowance, and direct eligible U.S. lululemon purchases."
+          }
+        ]
+      },
+      {
+        "slug": "uber-one-credit",
+        "displayName": "$120 Uber One Credit",
+        "versionLabel": "2025-refresh-us-consumer",
+        "effectiveFrom": "2025-09-18",
+        "effectiveTo": null,
+        "allowance": "120",
+        "unit": "currency",
+        "currency": "USD",
+        "schedule": {
+          "kind": "calendar_year",
+          "timezone": "America/New_York",
+          "intervalMonths": null
+        },
+        "enrollmentRequired": false,
+        "instructions": "Use the eligible Card as the direct payment method for an auto-renewing U.S. Uber One membership and keep Uber Cash off for the membership charge. The Card Account can receive up to $120 each calendar year.",
+        "citations": [
+          {
+            "sourceId": "amex-platinum-benefit-terms-2026-08-16",
+            "locator": "$120 Uber One Credit terms",
+            "claimSummary": "Supports the $120 calendar-year allowance and the eligible direct-payment Uber One membership requirements."
+          }
+        ]
+      },
+      {
+        "slug": "oura-ring-credit",
+        "displayName": "$200 Oura Ring Credit",
+        "versionLabel": "2025-refresh-us-consumer",
+        "effectiveFrom": "2025-09-18",
+        "effectiveTo": null,
+        "allowance": "200",
+        "unit": "currency",
+        "currency": "USD",
+        "schedule": {
+          "kind": "calendar_year",
+          "timezone": "America/New_York",
+          "intervalMonths": null
+        },
+        "enrollmentRequired": true,
+        "instructions": "Enroll through American Express, then use an eligible Card for an eligible Oura Ring purchase directly at the U.S. Ouraring.com site. The Card Account can receive up to $200 each calendar year.",
+        "citations": [
+          {
+            "sourceId": "amex-platinum-benefit-terms-2026-08-16",
+            "locator": "$200 Oura Ring Credit terms",
+            "claimSummary": "Supports enrollment, the $200 calendar-year allowance, and eligible direct Oura Ring purchases."
+          }
+        ]
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "amex-platinum-2025-refresh-fact-sheet",
+      "kind": "issuer_primary",
+      "url": "https://www.americanexpress.com/content/dam/amex/en-us/company/press-kits/platinum-refresh/U-S-Consumer-Platinum-Card-Fact-Sheet.pdf",
+      "publisher": "American Express",
+      "title": "U.S. Consumer Platinum Card Fact Sheet",
+      "retrievedOn": "2026-08-16",
+      "contentFingerprint": "3f1f9a446de6bd6d76099ef110b127bc4a4a19f1adb0fb2a155c03e2e00f917a"
+    },
+    {
+      "id": "amex-platinum-benefit-terms-2026-08-16",
+      "kind": "issuer_legal_terms",
+      "url": "https://global.americanexpress.com/card-benefits/terms/platinum",
+      "publisher": "American Express",
+      "title": "Benefit Terms & Amex Assurance Disclosures — Platinum Card",
+      "retrievedOn": "2026-08-16",
+      "contentFingerprint": "3afcba8fd9d06fc1bbeaf3768c34303ef73aa2d92306374025cfe785cb3eaebc"
+    }
+  ],
+  "review": {
+    "status": "approved",
+    "approvedOn": "2026-08-16",
+    "reviewedBy": "Shih-Hao Fan"
+  },
+  "publication": {
+    "nextVerificationOn": "2026-09-15",
+    "importedBy": "card-benefits-catalog-operator",
+    "changeSummary": "Publish six fixed-allowance U.S. Consumer Platinum refresh credits. This package intentionally omits benefits with unresolved source conflicts, mixed cadence, variable amounts, or terms outside the current benefit-period model."
+  }
+}

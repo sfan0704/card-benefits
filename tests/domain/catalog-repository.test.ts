@@ -35,6 +35,14 @@ describe("catalog repository validation", () => {
 
     assert.deepEqual(manifest, [
       {
+        path: "american-express/platinum-card-us-consumer-2025-refresh.json",
+        packageId: "american-express.platinum-card-us-consumer.2025-09-18",
+        productVersionKey: "american-express/platinum-card-us-consumer/2025-refresh-us-consumer",
+        kind: "production",
+        reviewStatus: "approved",
+        contentSha256: "54fc83252b2ae70311d930ea40b23ad919462ecc8d1d387d5412cf2a1c0286ec",
+      },
+      {
         path: "example-rewards-card.json",
         packageId: "example-bank.example-rewards-card.synthetic-2026-01",
         productVersionKey: "example-bank/example-rewards-card/synthetic-2026-01",
