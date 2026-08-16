@@ -117,7 +117,7 @@ export function CatalogMatchPanel({
                 {product.catalogStatus === "verified" ? "Reviewed" : "Review due"}
               </StatePill>
             </div>
-            <p>{product.network ?? "Network not listed"} · {formatAnnualFee(product)} annual fee</p>
+            <p>{product.network ?? "Network not listed"} · Published annual fee: {formatAnnualFee(product)}</p>
             {product.packageKind === "synthetic_fixture" ? (
               <p className="settings-message settings-message-error">
                 Synthetic test catalog item. Do not treat these terms as a real issuer product.
@@ -134,6 +134,10 @@ export function CatalogMatchPanel({
                 </div>
               ))}
             </div>
+            <p>
+              This reviewed catalog covers the trackable benefits shown here—not every card feature,
+              protection, earning rule, or account-specific term. Verify current issuer terms before relying on it.
+            </p>
             {product.benefits.length === 0 ? (
               <p>No current reviewed benefits are attached. Confirmation records identity only.</p>
             ) : null}

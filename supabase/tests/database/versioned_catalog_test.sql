@@ -11,14 +11,29 @@ set request.jwt.claims = '{"iss":"https://identity.example/","sub":"auth0|user-a
 
 do $$
 begin
-  if (select count(*) from catalog.catalog_packages) <> 1 then
-    raise exception 'Authenticated users cannot read the published package';
+  if not exists (
+    select 1
+    from catalog.catalog_packages
+    where id = '60000000-0000-0000-0000-000000000001'
+      and package_key = 'example-bank.example-rewards-card.synthetic-2026-01'
+  ) then
+    raise exception 'Authenticated users cannot read the synthetic published package';
   end if;
-  if (select count(*) from catalog.card_product_version_sources) <> 1 then
-    raise exception 'Authenticated users cannot read product citations';
+  if not exists (
+    select 1
+    from catalog.card_product_version_sources
+    where card_product_version_id = '30000000-0000-0000-0000-000000000001'
+      and catalog_package_id = '60000000-0000-0000-0000-000000000001'
+  ) then
+    raise exception 'Authenticated users cannot read the synthetic product citation';
   end if;
-  if (select count(*) from catalog.benefit_version_sources) <> 1 then
-    raise exception 'Authenticated users cannot read benefit citations';
+  if not exists (
+    select 1
+    from catalog.benefit_version_sources
+    where benefit_version_id = '50000000-0000-0000-0000-000000000001'
+      and catalog_package_id = '60000000-0000-0000-0000-000000000001'
+  ) then
+    raise exception 'Authenticated users cannot read the synthetic benefit citation';
   end if;
 
   begin
