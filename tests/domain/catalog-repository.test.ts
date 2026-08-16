@@ -40,12 +40,12 @@ describe("catalog repository validation", () => {
         productVersionKey: "example-bank/example-rewards-card/synthetic-2026-01",
         kind: "synthetic_fixture",
         reviewStatus: "approved",
-        contentSha256: "6bb47fc0e8eed34cfc11dc7607210756b7fda8635d5b2d0f5e5352f159bd7dd7",
+        contentSha256: "0e7ed2c95701deeda8184bd51ab21e962a2d89afec2e2b6008bec695cf3a4ea7",
       },
     ]);
 
     const serialized = JSON.stringify(manifest);
-    assert.doesNotMatch(serialized, /instructions|publisher|retrievedOn|sourceIds|url/);
+    assert.doesNotMatch(serialized, /instructions|publisher|retrievedOn|citations|url/);
   });
 
   it("uses canonical object-key order while preserving semantic array order", () => {

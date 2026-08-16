@@ -33,9 +33,31 @@ describe("catalog package validation", () => {
   it("rejects missing or dangling citations", () => {
     const changed = cloneFixture();
     const product = changed.product as Record<string, unknown>;
-    product.sourceIds = ["missing-source"];
+    product.citations = [{
+      sourceId: "missing-source",
+      locator: "Product section",
+      claimSummary: "Supports the product assertion.",
+    }];
 
     assert.throws(() => validateCatalogPackage(changed), /references unknown source/);
+  });
+
+  it("requires field-level evidence rather than source-only links", () => {
+    const changed = cloneFixture();
+    const product = changed.product as Record<string, unknown>;
+    product.citations = [];
+
+    assert.throws(() => validateCatalogPackage(changed), /at least one citation/);
+
+    const missingLocator = cloneFixture();
+    const missingLocatorProduct = missingLocator.product as Record<string, unknown>;
+    missingLocatorProduct.citations = [{
+      sourceId: "synthetic-source",
+      locator: "",
+      claimSummary: "Supports the product assertion.",
+    }];
+
+    assert.throws(() => validateCatalogPackage(missingLocator), /locator must be a non-empty string/);
   });
 
   it("requires appropriate currency and schedule details", () => {
@@ -65,11 +87,42 @@ describe("catalog package validation", () => {
     assert.throws(() => validateCatalogPackage(changed), /issuer-primary source/);
   });
 
+  it("allowlists issuer-controlled source domains", () => {
+    const changed = cloneFixture();
+    changed.kind = "production";
+    const sources = changed.sources as Array<Record<string, unknown>>;
+    if (sources[0] === undefined) throw new Error("Fixture requires one source");
+    sources[0].kind = "issuer_primary";
+    sources[0].url = "https://untrusted.example/card";
+
+    assert.throws(() => validateCatalogPackage(changed), /source host is not allowlisted/);
+  });
+
   it("requires an explicit review date for approval", () => {
     const changed = cloneFixture();
-    changed.review = { status: "approved", approvedOn: null };
+    changed.review = { status: "approved", approvedOn: null, reviewedBy: null };
 
-    assert.throws(() => validateCatalogPackage(changed), /approvedOn is required/);
+    assert.throws(() => validateCatalogPackage(changed), /approvedOn and review\.reviewedBy are required/);
+  });
+
+  it("requires complete publication metadata only for approved packages", () => {
+    const changed = cloneFixture();
+    changed.publication = {
+      nextVerificationOn: null,
+      importedBy: null,
+      changeSummary: null,
+    };
+
+    assert.throws(() => validateCatalogPackage(changed), /complete publication metadata/);
+
+    const draft = cloneFixture();
+    draft.review = { status: "draft", approvedOn: null, reviewedBy: null };
+    draft.publication = {
+      nextVerificationOn: null,
+      importedBy: null,
+      changeSummary: null,
+    };
+    assert.equal(validateCatalogPackage(draft).review.status, "draft");
   });
 
   it("never publishes a synthetic fixture even when it was reviewed", () => {

@@ -48,7 +48,7 @@ export function canonicalJson(value: unknown): string {
   return `{${Object.keys(objectValue).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(objectValue[key])}`).join(",")}}`;
 }
 
-function catalogDigest(catalogPackage: ValidatedCatalogPackage): string {
+export function catalogPackageDigest(catalogPackage: ValidatedCatalogPackage): string {
   return createHash("sha256").update(canonicalJson(catalogPackage), "utf8").digest("hex");
 }
 
@@ -114,7 +114,7 @@ export function validateCatalogRepository(sources: readonly CatalogPackageSource
       productVersionKey,
       kind: catalogPackage.kind,
       reviewStatus: catalogPackage.review.status,
-      contentSha256: catalogDigest(catalogPackage),
+      contentSha256: catalogPackageDigest(catalogPackage),
     };
   });
 }

@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 2,
+  "packageId": "compiler-test.example-card.2026-08",
+  "kind": "production",
+  "issuer": {
+    "slug": "compiler-test-issuer",
+    "displayName": "Compiler Test Issuer",
+    "sourceDomains": ["issuer.example"]
+  },
+  "product": {
+    "slug": "example-card",
+    "displayName": "Compiler's Example Card",
+    "network": "Test Network",
+    "versionLabel": "2026-08",
+    "effectiveFrom": "2026-08-01",
+    "effectiveTo": null,
+    "annualFee": "99",
+    "currency": "USD",
+    "citations": [
+      {
+        "sourceId": "compiler-test-product-page-2026-08",
+        "locator": "Rates and fees section",
+        "claimSummary": "Supports the test product's identity, effective date, and annual fee."
+      }
+    ],
+    "benefits": [
+      {
+        "slug": "monthly-credit",
+        "displayName": "Monthly Test Credit",
+        "versionLabel": "2026-08",
+        "effectiveFrom": "2026-08-01",
+        "effectiveTo": null,
+        "allowance": "10",
+        "unit": "currency",
+        "currency": "USD",
+        "schedule": {
+          "kind": "calendar_month",
+          "timezone": "America/New_York",
+          "intervalMonths": null
+        },
+        "enrollmentRequired": true,
+        "instructions": "Enroll, then use the eligible test service before each calendar month ends.",
+        "citations": [
+          {
+            "sourceId": "compiler-test-product-page-2026-08",
+            "locator": "Monthly credit section",
+            "claimSummary": "Supports the test credit's amount, cadence, enrollment rule, and instructions."
+          }
+        ]
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "compiler-test-product-page-2026-08",
+      "kind": "issuer_primary",
+      "url": "https://issuer.example/cards/example-card",
+      "publisher": "Compiler Test Issuer",
+      "title": "Example Card terms for compiler tests",
+      "retrievedOn": "2026-08-16",
+      "contentFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ],
+  "review": {
+    "status": "approved",
+    "approvedOn": "2026-08-16",
+    "reviewedBy": "catalog-test-reviewer"
+  },
+  "publication": {
+    "nextVerificationOn": "2026-09-15",
+    "importedBy": "catalog-test-publisher",
+    "changeSummary": "Exercise deterministic, idempotent catalog publication in disposable tests."
+  }
+}
