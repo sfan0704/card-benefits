@@ -2,7 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader, StatePill } from "../../../../components/app-shell.tsx";
+import { ManualBenefitList } from "../../../../components/manual-benefit-list.tsx";
 import { createSupabaseServerClient } from "../../../../server/auth/supabase-server-client.ts";
+import {
+  listCurrentUserCardBenefits,
+  type ManualBenefitPeriodSummary,
+} from "../../../../server/benefits/manual-benefit-adapter.ts";
 import {
   getCurrentUserCard,
   type ManualCardSummary,
@@ -28,12 +33,28 @@ function formatOpenedOn(openedOn: string | null): string {
   }).format(new Date(`${openedOn}T00:00:00Z`));
 }
 
-async function loadHostedCard(cardId: string): Promise<ManualCardSummary | null> {
+type HostedCardDetail =
+  | { kind: "found"; card: ManualCardSummary; benefits: readonly ManualBenefitPeriodSummary[]; benefitsUnavailable: boolean }
+  | { kind: "not_found" }
+  | { kind: "unavailable" };
+
+async function loadHostedCardDetail(cardId: string): Promise<HostedCardDetail> {
   try {
     const client = await createSupabaseServerClient(process.env, false);
-    return await getCurrentUserCard(client, cardId);
+    const card = await getCurrentUserCard(client, cardId);
+    if (card === null) return { kind: "not_found" };
+    try {
+      return {
+        kind: "found",
+        card,
+        benefits: await listCurrentUserCardBenefits(client, cardId),
+        benefitsUnavailable: false,
+      };
+    } catch {
+      return { kind: "found", card, benefits: [], benefitsUnavailable: true };
+    }
   } catch {
-    return null;
+    return { kind: "unavailable" };
   }
 }
 
@@ -74,6 +95,8 @@ export default async function CardDetailPage({
 }) {
   const [{ cardId }, query] = await Promise.all([params, searchParams]);
   const created = firstValue(query.created) === "true";
+  const usageUpdated = firstValue(query.usage) === "updated";
+  const error = firstValue(query.error);
 
   if (process.env.APP_ENV === "local") {
     const sampleCard = getSampleCard(cardId);
@@ -92,8 +115,21 @@ export default async function CardDetailPage({
     );
   }
 
-  const card = await loadHostedCard(cardId);
-  if (!card) notFound();
+  const detail = await loadHostedCardDetail(cardId);
+  if (detail.kind === "not_found") notFound();
+  if (detail.kind === "unavailable") {
+    return (
+      <div className="page-stack">
+        <Link className="back-link" href="/cards">← My cards</Link>
+        <section className="empty-state">
+          <p className="eyebrow">Card details temporarily unavailable</p>
+          <h2>Your private data was not changed.</h2>
+          <p>Try again after the portfolio service recovers.</p>
+        </section>
+      </div>
+    );
+  }
+  const { card, benefits, benefitsUnavailable } = detail;
 
   return (
     <div className="page-stack">
@@ -103,10 +139,25 @@ export default async function CardDetailPage({
           Your private card was saved. No payment-card credentials were requested.
         </p>
       ) : null}
+      {usageUpdated ? (
+        <p className="settings-message settings-message-success" role="status">
+          Your cumulative benefit usage was saved without storing purchases or transactions.
+        </p>
+      ) : null}
+      {error === "invalid-benefit-total" ? (
+        <p className="settings-message settings-message-error" role="alert">
+          Enter a cumulative amount from zero through the benefit allowance. No usage was saved.
+        </p>
+      ) : null}
+      {error === "benefit-unavailable" ? (
+        <p className="settings-message settings-message-error" role="alert">
+          Benefit usage is temporarily unavailable or this period is no longer active. No usage was changed.
+        </p>
+      ) : null}
       <PageHeader
         eyebrow={card.issuerName}
         title={card.productName}
-        description="This identity is stored only in your private portfolio. Benefit terms remain unavailable until you confirm a reviewed catalog match."
+        description="Benefit terms come from the reviewed catalog. Usage is based only on cumulative totals you report, never on imported purchases."
         aside={<StatePill tone={card.lifecycleStatus === "active" ? "private" : "review"}>{card.lifecycleStatus}</StatePill>}
       />
 
@@ -116,15 +167,11 @@ export default async function CardDetailPage({
         <div className="boundary-table">
           <div><div><strong>Opening date</strong><p>Used later for welcome-offer and anniversary timing.</p></div><strong>{formatOpenedOn(card.openedOn)}</strong></div>
           <div><div><strong>Identification source</strong><p>Connected discovery remains gated by provider validation.</p></div><strong>{card.identificationSource === "manual" ? "Added manually" : "Confirmed connection"}</strong></div>
-          <div><div><strong>Catalog match</strong><p>The application does not infer benefits from a name alone.</p></div><strong>Not confirmed</strong></div>
+          <div><div><strong>Catalog-backed periods</strong><p>The application does not infer benefits from a name alone.</p></div><strong>{benefits.length > 0 ? "Available" : "Not confirmed"}</strong></div>
         </div>
       </section>
 
-      <section className="empty-state">
-        <p className="eyebrow">Benefit setup is next</p>
-        <h2>No reviewed benefits are attached yet.</h2>
-        <p>Your card is safely preserved. A later slice will let you confirm a catalog product and generate benefit periods without importing transactions.</p>
-      </section>
+      <ManualBenefitList cardId={card.id} benefits={benefits} unavailable={benefitsUnavailable} />
     </div>
   );
 }
