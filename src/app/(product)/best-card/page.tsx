@@ -9,10 +9,8 @@ import {
 
 export const metadata = { title: "Best Card" };
 
-export default async function BestCardPage({ searchParams }: { searchParams: Promise<{ category?: string | string[] }> }) {
-  const category = normalizeBestCardCategory((await searchParams).category);
+function LocalBestCardPreview({ category }: { category: ReturnType<typeof normalizeBestCardCategory> }) {
   const guidance = getBestCardGuidance(category);
-
   return (
     <div className="page-stack">
       <PageHeader
@@ -43,4 +41,29 @@ export default async function BestCardPage({ searchParams }: { searchParams: Pro
       </section>
     </div>
   );
+}
+
+function HostedBestCardUnavailable() {
+  return (
+    <div className="page-stack">
+      <PageHeader
+        eyebrow="Catalog-only guidance"
+        title="No recommendation until the evidence is complete."
+        description="Best Card needs reviewed earning rules for every compared card plus your reward valuations, eligibility, and cap status. Those owner-scoped inputs are not enabled yet."
+        aside={<StatePill tone="unknown">Recommendation withheld</StatePill>}
+      />
+      <section className="empty-state">
+        <p className="eyebrow">Fail-closed state</p>
+        <h2>Best Card recommendation is not available in the hosted MVP.</h2>
+        <p>The app will not reuse sample cards, invent earning rules, or assume a point value. Your benefit and lifecycle tracker remains available while this catalog slice is completed.</p>
+        <Link className="button button-secondary" href="/cards">Review my cards</Link>
+      </section>
+      <aside className="boundary-banner"><div className="boundary-icon" aria-hidden="true">i</div><div><strong>No purchase or merchant is collected</strong><p>When enabled later, Best Card will compare a chosen category against reviewed catalog data and explicit owner settings only. It will not retain a purchase, amount, receipt, or transaction.</p></div></aside>
+    </div>
+  );
+}
+
+export default async function BestCardPage({ searchParams }: { searchParams: Promise<{ category?: string | string[] }> }) {
+  if (process.env.APP_ENV !== "local") return <HostedBestCardUnavailable />;
+  return <LocalBestCardPreview category={normalizeBestCardCategory((await searchParams).category)} />;
 }

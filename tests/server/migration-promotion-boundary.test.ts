@@ -53,6 +53,8 @@ describe("Supabase migration promotion boundary", () => {
     assert.match(preflight, /app\.card_product_change_events/);
     assert.match(preflight, /20260822000600/);
     assert.match(preflight, /app\.reminder_delivery_events/);
+    assert.match(preflight, /20260822000700/);
+    assert.match(preflight, /app_private\.account_deletion_owner_id/);
     assert.doesNotMatch(preflight, /\b(?:insert|update|delete|alter|create|drop|truncate)\b/i);
   });
 });

@@ -108,6 +108,18 @@ from (
         and to_regprocedure('app.list_current_user_reminders()') is not null
         and to_regprocedure('app.deliver_current_user_in_app_reminders()') is not null
         and to_regprocedure('app_private.record_in_app_reminder_delivery_attempt(uuid,text,text)') is not null
+    ),
+    (
+      '20260822000700',
+      position(
+        'app_private.account_deletion_owner_id'
+        in pg_get_functiondef('app_private.complete_account_deletion(uuid)'::regprocedure)
+      ) > 0
+        and not has_function_privilege(
+          'service_role',
+          'app_private.complete_account_deletion(uuid)',
+          'execute'
+        )
     )
 ) as migration_state(migration_version, schema_present)
 order by migration_version;

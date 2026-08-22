@@ -27,8 +27,9 @@ Issuer and open-banking connections are used to identify which cards a user hold
 - [Data boundaries](docs/data-boundaries.md)
 - [Integration research](docs/integration-research.md)
 - [Reviewed catalog publication runbook](docs/runbooks/catalog-publication.md)
+- [MVP go/no-go review](docs/mvp-go-no-go-review.md)
 - [Linear MVP project](https://linear.app/card-benefits/project/mvp-178adfc597d5)
 
 ## Status
 
-Private MVP implementation in progress. Authentication, tenant isolation, manual card entry, catalog matching, benefit and welcome-offer tracking, annual-fee review evidence, safe tracker-only lifecycle outcomes, the owner-scoped Use Soon queue, and in-app lifecycle reminders are implemented.
+The manual-first private MVP is in final validation. Authentication, tenant isolation, manual card entry, reviewed catalog matching, benefit and welcome-offer tracking, annual-fee review evidence, safe tracker-only lifecycle outcomes, the owner-scoped Use Soon queue, in-app reminders, export, and operator-assisted deletion are implemented. Provider-assisted discovery and hosted Best Card recommendations remain disabled until their evidence gates pass.
