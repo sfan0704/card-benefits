@@ -159,6 +159,8 @@ The hosted settings page offers a server-generated JSON export. The database fun
 
 Deletion is intentionally operator-assisted during the private beta:
 
+Before accepting a request, confirm production includes migration `20260822000700`. Earlier deletion logic could not cascade through populated append-only lifecycle/reminder tables and is not safe for a complete MVP account.
+
 1. The signed-in user types `DELETE` on Settings. `app.request_account_deletion()` records the first request time and a content-free audit event; repeated requests are idempotent.
 2. In the Supabase SQL editor, confirm the pending owner and its Supabase Auth subject without copying the result into GitHub, Linear, chat, or local files:
 
@@ -180,8 +182,8 @@ Deletion is intentionally operator-assisted during the private beta:
    select app_private.complete_account_deletion('00000000-0000-0000-0000-000000000000'::uuid);
    ```
 
-5. Verify that the receipt counts match the expected tenant records and that no rows remain for the owner in `app.user_cards`, `app.card_term_assignments`, `app.benefit_periods`, or `app.benefit_usage_events`.
+5. Verify that every receipt count matches the expected tenant records, including benefits, welcome offers, annual/lifecycle evidence, reminders, and delivery history. Confirm that no row remains for the owner in any `app` or `app_private` table containing `owner_user_id`; never paste the owner ID or record content into project logs.
 
 6. Revisit a protected route from every known session for the deleted account. Each must redirect to sign-in without a server error, and the deleted application tenant must not be recreated. Confirm separately that an unrelated signed-in account remains healthy.
 
-The completion function is not exposed by PostgREST and is denied to `anon` and `authenticated`. It cascade-deletes the private tenant record, retains only a one-way identity digest to stop a still-valid old token from recreating the deleted account, and writes a content-free completion event. Supabase platform backup restore is the disaster-recovery path, not an account undelete feature. The logical restore drill passes, but a platform backup restoration remains a future reliability gate when backups are available; do not represent it as an account-undelete feature.
+The completion function is not exposed by PostgREST and is denied to `anon`, `authenticated`, and `service_role`. Its transaction-scoped owner marker permits only that operator-owned cascade to remove append-only tenant history; direct deletion and updates remain blocked. It retains only a one-way identity digest to stop a still-valid old token from recreating the deleted account and writes a content-free completion event. Supabase platform backup restore is the disaster-recovery path, not an account undelete feature. The logical restore drill passes, but a platform backup restoration remains a future reliability gate when backups are available; do not represent it as an account-undelete feature.

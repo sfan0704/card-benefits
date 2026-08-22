@@ -23,7 +23,6 @@ The application must not receive, store, log, or display:
 - Encrypted provider access or refresh token
 - Opaque provider connection and account IDs
 - Provider-reported product/display name
-- Optional masked last four digits
 - Account status and last successful synchronization time
 - Consent expiration and reconnection state
 - Canonical product mapping and mapping confidence
