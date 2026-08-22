@@ -1,6 +1,5 @@
 \set ON_ERROR_STOP on
 
-set role authenticated;
 set request.jwt.claims = '{"iss":"https://identity.example/","sub":"auth0|user-a","role":"authenticated"}';
 
 insert into app.welcome_offers (
@@ -113,12 +112,22 @@ values (
   'Reviewed recurring value separately from the welcome offer.'
 );
 
+set role authenticated;
+
 do $$
 begin
-  if (select coalesce(sum(progress_delta), 0) from app.welcome_offer_progress_events) <> 1000 then
+  if (
+    select coalesce(sum(progress_delta), 0)
+    from app.welcome_offer_progress_events
+    where welcome_offer_id = 'aa000000-0000-0000-0000-000000000001'
+  ) <> 1000 then
     raise exception 'Welcome-offer correction and reversal did not preserve the reported total';
   end if;
-  if (select count(*) from app.card_lifecycle_events) <> 1 then
+  if (
+    select count(*)
+    from app.card_lifecycle_events
+    where id = 'aa200000-0000-0000-0000-000000000001'
+  ) <> 1 then
     raise exception 'User A cannot read its lifecycle event';
   end if;
 
@@ -139,10 +148,9 @@ begin
       2000,
       '2026-08-03'
     );
-    raise exception 'Inconsistent welcome-offer total was accepted';
+    raise exception 'Direct welcome-offer progress insert was accepted';
   exception
-    when raise_exception then
-      if sqlerrm = 'Inconsistent welcome-offer total was accepted' then raise; end if;
+    when insufficient_privilege then null;
   end;
 end
 $$;

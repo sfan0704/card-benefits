@@ -145,6 +145,22 @@ h1, h2, h3, p { margin-top: 0; }
 .benefit-action-form .button { min-height: 36px; padding: 0 12px; }
 .benefit-action-form .text-button { min-height: 36px; }
 .benefit-action-form small, .benefit-control-section > small { flex-basis: 100%; color: var(--muted); font-size: 10px; line-height: 1.45; }
+.welcome-offer-panel { display: grid; gap: 18px; }
+.welcome-offer-panel > .progress-track { margin-block: 10px 0; }
+.welcome-offer-form { display: grid; gap: 15px; margin-top: 20px; }
+.welcome-terms-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.welcome-terms-grid label { display: grid; gap: 7px; color: #425149; font-size: 12px; font-weight: 750; }
+.welcome-terms-grid input, .welcome-terms-grid select { width: 100%; min-height: 43px; padding: 0 11px; border: 1px solid #b8c2ba; border-radius: 10px; background: white; color: var(--ink); }
+.welcome-terms-grid input:focus, .welcome-terms-grid select:focus { border-color: #147a61; outline: 3px solid rgba(20, 122, 97, .18); }
+.welcome-offer-form > .button { justify-self: start; }
+.welcome-offer-form > small { color: var(--muted); font-size: 10px; line-height: 1.45; }
+.welcome-offer-facts { display: grid; grid-template-columns: repeat(3, 1fr); border-block: 1px solid var(--line); }
+.welcome-offer-facts > div { display: grid; gap: 5px; padding: 15px; border-right: 1px solid var(--line); }
+.welcome-offer-facts > div:last-child { border-right: 0; }
+.welcome-offer-facts span, .welcome-offer-facts small { color: var(--muted); font-size: 10px; }
+.welcome-offer-facts strong { font-size: 13px; }
+.welcome-correction-panel { padding-top: 15px; border-top: 1px solid var(--line); }
+.welcome-correction-panel > summary { width: fit-content; color: #185f4c; cursor: pointer; font-size: 12px; font-weight: 800; }
 .empty-state { padding: 46px; border: 1px dashed #aeb9b1; border-radius: 18px; background: rgba(255,255,255,.45); text-align: center; }
 .empty-state h2 { font-family: Georgia, serif; font-size: 28px; font-weight: 500; }
 .empty-state p:last-child { max-width: 560px; margin: 0 auto; color: var(--muted); line-height: 1.55; }
@@ -229,6 +245,9 @@ h1, h2, h3, p { margin-top: 0; }
   .benefit-update-form { grid-template-columns: 1fr; }
   .benefit-update-form .button { justify-self: start; }
   .benefit-update-form small { grid-column: auto; }
+  .welcome-terms-grid, .welcome-offer-facts { grid-template-columns: 1fr; }
+  .welcome-offer-facts > div { border-right: 0; border-bottom: 1px solid var(--line); }
+  .welcome-offer-facts > div:last-child { border-bottom: 0; }
   .manual-card-popover { position: fixed; inset: auto 18px 92px; width: auto; max-height: calc(100vh - 130px); overflow: auto; }
   .settings-card:first-child { grid-row: auto; }
   .portfolio-toolbar { align-items: flex-start; }

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PageHeader, StatePill } from "../../../../components/app-shell.tsx";
 import { CatalogMatchPanel } from "../../../../components/catalog-match-panel.tsx";
 import { ManualBenefitList } from "../../../../components/manual-benefit-list.tsx";
+import { WelcomeOfferPanel } from "../../../../components/welcome-offer-panel.tsx";
 import { createSupabaseServerClient } from "../../../../server/auth/supabase-server-client.ts";
 import {
   listCurrentUserCardBenefits,
@@ -23,6 +24,10 @@ import {
   getSampleCard,
   type CardViewModel,
 } from "../../../../server/view-models/sample-private-portfolio.ts";
+import {
+  getCurrentUserCardWelcomeOffer,
+  type WelcomeOfferSummary,
+} from "../../../../server/lifecycle/welcome-offer-adapter.ts";
 
 export const metadata = { title: "Card details" };
 
@@ -49,6 +54,8 @@ type HostedCardDetail =
       catalogStatus: CardCatalogStatus | null;
       catalogProducts: readonly SupportedCatalogProduct[];
       catalogUnavailable: boolean;
+      welcomeOffer: WelcomeOfferSummary | null;
+      welcomeOfferUnavailable: boolean;
     }
   | { kind: "not_found" }
   | { kind: "unavailable" };
@@ -58,10 +65,11 @@ async function loadHostedCardDetail(cardId: string): Promise<HostedCardDetail> {
     const client = await createSupabaseServerClient(process.env, false);
     const card = await getCurrentUserCard(client, cardId);
     if (card === null) return { kind: "not_found" };
-    const [benefitResult, statusResult, productResult] = await Promise.allSettled([
+    const [benefitResult, statusResult, productResult, welcomeOfferResult] = await Promise.allSettled([
       listCurrentUserCardBenefits(client, cardId),
       getCurrentUserCardCatalogStatus(client, cardId),
       listSupportedCatalogProducts(client),
+      getCurrentUserCardWelcomeOffer(client, cardId),
     ]);
     return {
       kind: "found",
@@ -71,6 +79,8 @@ async function loadHostedCardDetail(cardId: string): Promise<HostedCardDetail> {
       catalogStatus: statusResult.status === "fulfilled" ? statusResult.value : null,
       catalogProducts: productResult.status === "fulfilled" ? productResult.value : [],
       catalogUnavailable: statusResult.status === "rejected" || productResult.status === "rejected",
+      welcomeOffer: welcomeOfferResult.status === "fulfilled" ? welcomeOfferResult.value : null,
+      welcomeOfferUnavailable: welcomeOfferResult.status === "rejected",
     };
   } catch {
     return { kind: "unavailable" };
@@ -117,6 +127,7 @@ export default async function CardDetailPage({
   const usageUpdated = firstValue(query.usage) === "updated";
   const benefitUpdated = firstValue(query.benefit) === "updated";
   const enrollmentUpdated = firstValue(query.enrollment) === "updated";
+  const welcomeUpdate = firstValue(query.welcome);
   const catalogConfirmed = firstValue(query.catalog) === "confirmed";
   const error = firstValue(query.error);
 
@@ -176,6 +187,21 @@ export default async function CardDetailPage({
           Enrollment status was updated without connecting to or storing issuer credentials.
         </p>
       ) : null}
+      {welcomeUpdate === "created" ? (
+        <p className="settings-message settings-message-success" role="status">
+          Welcome-offer terms were saved. No purchases or transactions were collected.
+        </p>
+      ) : null}
+      {welcomeUpdate === "updated" ? (
+        <p className="settings-message settings-message-success" role="status">
+          Welcome-offer status was updated and your append-only manual history was preserved.
+        </p>
+      ) : null}
+      {welcomeUpdate === "terms-corrected" ? (
+        <p className="settings-message settings-message-success" role="status">
+          Corrected welcome-offer terms were saved without overwriting the prior snapshot.
+        </p>
+      ) : null}
       {catalogConfirmed ? (
         <p className="settings-message settings-message-success" role="status">
           Product confirmed. Current reviewed benefit periods were generated without importing transactions.
@@ -194,6 +220,26 @@ export default async function CardDetailPage({
       {error === "benefit-unavailable" ? (
         <p className="settings-message settings-message-error" role="alert">
           Benefit usage is temporarily unavailable or this period is no longer active. No usage was changed.
+        </p>
+      ) : null}
+      {error === "invalid-welcome-offer" ? (
+        <p className="settings-message settings-message-error" role="alert">
+          Check the offer dates, positive target and reward, unit, and timezone. No offer terms were changed.
+        </p>
+      ) : null}
+      {error === "invalid-welcome-total" ? (
+        <p className="settings-message settings-message-error" role="alert">
+          Enter a cumulative qualifying amount of zero or more. No progress was changed.
+        </p>
+      ) : null}
+      {error === "invalid-welcome-state" ? (
+        <p className="settings-message settings-message-error" role="alert">
+          Choose one of the listed welcome-offer states. No history was changed.
+        </p>
+      ) : null}
+      {error === "welcome-offer-unavailable" ? (
+        <p className="settings-message settings-message-error" role="alert">
+          Welcome-offer tracking is unavailable or the card is not eligible. No data was changed.
         </p>
       ) : null}
       {error === "invalid-catalog-match" ? (
@@ -228,6 +274,13 @@ export default async function CardDetailPage({
         products={detail.catalogProducts}
         status={detail.catalogStatus}
         unavailable={detail.catalogUnavailable}
+      />
+
+      <WelcomeOfferPanel
+        cardId={card.id}
+        openedOn={card.openedOn}
+        offer={detail.welcomeOffer}
+        unavailable={detail.welcomeOfferUnavailable}
       />
 
       <ManualBenefitList cardId={card.id} benefits={benefits} unavailable={benefitsUnavailable} />
