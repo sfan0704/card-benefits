@@ -5,9 +5,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
   addCurrentUserManualCard,
+  correctCurrentUserCardDates,
   getCurrentUserCard,
   listCurrentUserCards,
   ManualCardError,
+  normalizeCardDateInput,
   normalizeManualCardInput,
 } from "../../src/server/portfolio/manual-card-adapter.ts";
 
@@ -34,6 +36,10 @@ const cardRow = {
   product_name: "Private Rewards Card",
   nickname: "Primary",
   opened_on: "2026-01-15",
+  anniversary_month: 1,
+  anniversary_day: 15,
+  lifecycle_timezone: "America/New_York",
+  next_review_on: "2027-01-15",
   lifecycle_status: "active",
   identification_source: "manual",
   created_at: "2026-08-15T00:00:00Z",
@@ -67,6 +73,47 @@ describe("manual card portfolio server adapter", () => {
     ]) {
       assert.throws(
         () => normalizeManualCardInput(input),
+        (error: unknown) => error instanceof ManualCardError && error.code === "INVALID_INPUT",
+      );
+    }
+  });
+
+  it("normalizes explicit opening, anniversary, and timezone choices", () => {
+    assert.deepEqual(normalizeCardDateInput({
+      openedOn: "2026-02-28",
+      anniversaryMode: "opening_date",
+      anniversaryMonth: "",
+      anniversaryDay: "",
+      lifecycleTimezone: "America/New_York",
+    }), {
+      openedOn: "2026-02-28",
+      anniversaryMonth: 2,
+      anniversaryDay: 28,
+      lifecycleTimezone: "America/New_York",
+    });
+    assert.deepEqual(normalizeCardDateInput({
+      openedOn: "2026-01-15",
+      anniversaryMode: "custom",
+      anniversaryMonth: "2",
+      anniversaryDay: "29",
+      lifecycleTimezone: "America/Los_Angeles",
+    }), {
+      openedOn: "2026-01-15",
+      anniversaryMonth: 2,
+      anniversaryDay: 29,
+      lifecycleTimezone: "America/Los_Angeles",
+    });
+  });
+
+  it("rejects invalid anniversary rules, dates, and timezones", () => {
+    for (const input of [
+      { openedOn: "2026-01-15", anniversaryMode: "custom", anniversaryMonth: "2", anniversaryDay: "30", lifecycleTimezone: "America/New_York" },
+      { openedOn: "2026-01-15", anniversaryMode: "guess", anniversaryMonth: "1", anniversaryDay: "15", lifecycleTimezone: "America/New_York" },
+      { openedOn: "2026-02-31", anniversaryMode: "opening_date", lifecycleTimezone: "America/New_York" },
+      { openedOn: "2026-01-15", anniversaryMode: "opening_date", lifecycleTimezone: "Not/A_Timezone" },
+    ]) {
+      assert.throws(
+        () => normalizeCardDateInput(input),
         (error: unknown) => error instanceof ManualCardError && error.code === "INVALID_INPUT",
       );
     }
@@ -112,6 +159,32 @@ describe("manual card portfolio server adapter", () => {
     assert.equal(cards.length, 1);
     assert.equal(cards[0]?.issuerName, "Example Issuer");
     assert.equal((await getCurrentUserCard(client, CARD_ID))?.productName, "Private Rewards Card");
+    assert.equal((await getCurrentUserCard(client, CARD_ID))?.nextReviewOn, "2027-01-15");
+  });
+
+  it("corrects card dates through an owner-derived command", async () => {
+    let observedArgs: Record<string, unknown> | undefined;
+    const client = fakeClient(async (name, args) => {
+      assert.equal(name, "correct_current_user_card_dates");
+      observedArgs = args;
+      return { data: "1", error: null };
+    });
+
+    assert.equal(await correctCurrentUserCardDates(client, CARD_ID, {
+      openedOn: "2026-01-15",
+      anniversaryMode: "opening_date",
+      anniversaryMonth: "",
+      anniversaryDay: "",
+      lifecycleTimezone: "America/New_York",
+    }), 1);
+    assert.deepEqual(observedArgs, {
+      input_card_id: CARD_ID,
+      input_opened_on: "2026-01-15",
+      input_anniversary_month: 1,
+      input_anniversary_day: 15,
+      input_timezone: "America/New_York",
+    });
+    assert.equal(Object.keys(observedArgs ?? {}).some((key) => key.includes("owner")), false);
   });
 
   it("returns not found without querying for a malformed direct ID", async () => {

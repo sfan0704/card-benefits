@@ -5,6 +5,7 @@ import { PageHeader, StatePill } from "../../../../components/app-shell.tsx";
 import { CatalogMatchPanel } from "../../../../components/catalog-match-panel.tsx";
 import { ManualBenefitList } from "../../../../components/manual-benefit-list.tsx";
 import { WelcomeOfferPanel } from "../../../../components/welcome-offer-panel.tsx";
+import { CardDatePanel } from "../../../../components/card-date-panel.tsx";
 import { createSupabaseServerClient } from "../../../../server/auth/supabase-server-client.ts";
 import {
   listCurrentUserCardBenefits,
@@ -43,6 +44,12 @@ function formatOpenedOn(openedOn: string | null): string {
     dateStyle: "long",
     timeZone: "UTC",
   }).format(new Date(`${openedOn}T00:00:00Z`));
+}
+
+function formatAnniversary(card: ManualCardSummary): string {
+  if (card.anniversaryMonth === null || card.anniversaryDay === null) return "Not set";
+  return new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", timeZone: "UTC" })
+    .format(new Date(Date.UTC(2024, card.anniversaryMonth - 1, card.anniversaryDay)));
 }
 
 type HostedCardDetail =
@@ -128,6 +135,7 @@ export default async function CardDetailPage({
   const benefitUpdated = firstValue(query.benefit) === "updated";
   const enrollmentUpdated = firstValue(query.enrollment) === "updated";
   const welcomeUpdate = firstValue(query.welcome);
+  const datesUpdated = firstValue(query.dates) === "updated";
   const catalogConfirmed = firstValue(query.catalog) === "confirmed";
   const error = firstValue(query.error);
 
@@ -202,6 +210,11 @@ export default async function CardDetailPage({
           Corrected welcome-offer terms were saved without overwriting the prior snapshot.
         </p>
       ) : null}
+      {datesUpdated ? (
+        <p className="settings-message settings-message-success" role="status">
+          Card dates were updated and fixed audit evidence was appended.
+        </p>
+      ) : null}
       {catalogConfirmed ? (
         <p className="settings-message settings-message-success" role="status">
           Product confirmed. Current reviewed benefit periods were generated without importing transactions.
@@ -242,6 +255,16 @@ export default async function CardDetailPage({
           Welcome-offer tracking is unavailable or the card is not eligible. No data was changed.
         </p>
       ) : null}
+      {error === "invalid-card-dates" ? (
+        <p className="settings-message settings-message-error" role="alert">
+          Check the opening date, anniversary rule, custom month and day, and timezone. No dates were changed.
+        </p>
+      ) : null}
+      {error === "card-dates-unavailable" ? (
+        <p className="settings-message settings-message-error" role="alert">
+          Card date correction is temporarily unavailable. No private data was changed.
+        </p>
+      ) : null}
       {error === "invalid-catalog-match" ? (
         <p className="settings-message settings-message-error" role="alert">
           Choose a valid supported product. No catalog match was saved.
@@ -264,9 +287,12 @@ export default async function CardDetailPage({
         <h2>{card.nickname ?? "No nickname"}</h2>
         <div className="boundary-table">
           <div><div><strong>Opening date</strong><p>Used later for welcome-offer and anniversary timing.</p></div><strong>{formatOpenedOn(card.openedOn)}</strong></div>
+          <div><div><strong>Anniversary</strong><p>Stored separately when an annual-fee date differs from opening.</p></div><strong>{formatAnniversary(card)}</strong></div>
+          <div><div><strong>Next annual review</strong><p>Calculated in {card.lifecycleTimezone}; no issuer date is inferred.</p></div><strong>{formatOpenedOn(card.nextReviewOn)}</strong></div>
           <div><div><strong>Identification source</strong><p>Connected discovery remains gated by provider validation.</p></div><strong>{card.identificationSource === "manual" ? "Added manually" : "Confirmed connection"}</strong></div>
           <div><div><strong>Catalog-backed periods</strong><p>The application does not infer benefits from a name alone.</p></div><strong>{benefits.length > 0 ? "Available" : "Not confirmed"}</strong></div>
         </div>
+        <CardDatePanel card={card} />
       </section>
 
       <CatalogMatchPanel
