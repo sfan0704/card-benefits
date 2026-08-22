@@ -94,6 +94,13 @@ from (
       to_regclass('app.card_retention_offer_events') is not null
         and to_regprocedure('app.get_current_user_card_lifecycle_outcomes(uuid)') is not null
         and to_regprocedure('app.close_current_user_card_in_tracker(uuid,date,text)') is not null
+    ),
+    (
+      '20260822000500',
+      to_regclass('app.card_product_change_events') is not null
+        and to_regprocedure('app.get_current_user_card_product_change(uuid)') is not null
+        and to_regprocedure('app.list_current_user_downgrade_targets(uuid)') is not null
+        and to_regprocedure('app.downgrade_current_user_card_in_tracker(uuid,uuid,date,text)') is not null
     )
 ) as migration_state(migration_version, schema_present)
 order by migration_version;

@@ -31,4 +31,4 @@ Issuer and open-banking connections are used to identify which cards a user hold
 
 ## Status
 
-Private MVP implementation in progress. Authentication, tenant isolation, manual card entry, catalog matching, manual benefit usage, and the owner-scoped Use Soon queue are deployed.
+Private MVP implementation in progress. Authentication, tenant isolation, manual card entry, catalog matching, benefit and welcome-offer tracking, annual-fee review evidence, safe tracker-only lifecycle outcomes, and the owner-scoped Use Soon queue are deployed.
