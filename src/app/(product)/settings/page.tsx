@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { PageHeader, StatePill } from "../../../components/app-shell.tsx";
 import { requestAccountDeletion } from "../../../server/account/actions.ts";
 
@@ -26,7 +28,8 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
       <PageHeader eyebrow="Privacy & account" title="Know what this tool knows." description="Your account is private to you. There are no household workspaces, shared portfolios, or delegated users." aside={<StatePill tone="private">Private account</StatePill>} />
       <section className="settings-grid">
         <article className="settings-card"><p className="eyebrow">Data boundary</p><h2>Stored by design</h2><div className="boundary-table">{boundaries.map(([name, detail, state]) => <div key={name}><div><strong>{name}</strong><p>{detail}</p></div><StatePill tone={state === "Never stored" ? "unknown" : "private"}>{state}</StatePill></div>)}</div></article>
-        <article className="settings-card"><p className="eyebrow">Connection status</p><h2>Manual-first mode</h2><p>Issuer connection controls remain unavailable. You can use the complete manual portfolio without granting a financial-data provider access.</p><button className="button button-disabled" disabled>Connect issuer — unavailable</button></article>
+        <article className="settings-card"><p className="eyebrow">Connection status</p><h2>Manual-first mode</h2><p>Issuer connection controls remain unavailable. You can use the complete manual portfolio without granting a financial-data provider access.</p><div className="account-action-stack"><button className="button button-disabled" disabled>Connect issuer — unavailable</button><Link className="text-link" href="/privacy">Read the connected-data and deletion boundaries</Link></div></article>
+        <article className="settings-card"><p className="eyebrow">Private-beta support</p><h2>Report a problem safely</h2><p>Use the private channel supplied by the person who invited you. Include the page and a sanitized error message only. Never send a card number, statement, financial screenshot, issuer login, transaction, or balance.</p><p>For incorrect catalog data, send the public product name, the field that looks wrong, and an issuer-controlled public source URL when available.</p></article>
         <article className="settings-card account-control">
           <p className="eyebrow">Account control</p>
           <h2>Export and deletion</h2>

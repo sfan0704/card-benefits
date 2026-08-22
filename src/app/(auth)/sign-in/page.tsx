@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { startGoogleSignIn } from "../../../server/auth/actions.ts";
 
@@ -41,6 +42,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
             <p>Card Benefits does not ask for card numbers, issuer passwords, balances, or purchase history.</p>
           </div>
         </div>
+        <p className="auth-privacy-link"><Link className="text-link" href="/privacy">Read what the private beta stores, excludes, exports, and deletes</Link> before continuing.</p>
       </section>
     </main>
   );
