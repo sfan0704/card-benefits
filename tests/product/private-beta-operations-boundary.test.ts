@@ -44,7 +44,8 @@ describe("private-beta operating boundary", () => {
     assert.match(operations, /Keep the Google OAuth consent screen in Testing/);
     assert.match(operations, /cap its private tester allowlist at the operator plus five participants/);
     assert.match(operations, /incomplete brand configuration, and zero test users/);
-    assert.match(operations, /production homepage and deployed `\/privacy` URL/);
+    assert.match(operations, /production homepage, deployed `\/privacy` URL, and exact production app domain/);
+    assert.match(operations, /remained External\/Testing rather than published/);
   });
 
   it("contains explicit response paths for every required operating incident", () => {

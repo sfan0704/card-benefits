@@ -49,7 +49,7 @@ Rules:
 - [x] Read-only Vercel inventory on August 22, 2026 showed only the four expected production-scoped variables and no service-role key or database credential; values were not opened or copied.
 - [x] Read-only Google Auth inventory on August 22, 2026 showed an External app in Testing, incomplete brand configuration, and zero test users; no email address was copied.
 - [ ] Operator confirms MFA on GitHub, Supabase, Google Cloud, and Vercel.
-- [ ] Google Auth brand settings contain the production homepage and deployed `/privacy` URL, report configuration complete, and remain in Testing rather than published.
+- [x] Google Auth brand settings contain the production homepage, deployed `/privacy` URL, and exact production app domain; the Audience page reported configuration complete and remained External/Testing rather than published after the CAR-19 deployment on August 22, 2026. No personal contact field was changed or copied.
 - [ ] Operator replaces `[private support channel]` in the invitation before sending it.
 - [ ] Operator adds only the invited Google account to the private OAuth tester allowlist and confirms the consent screen remains in Testing.
 - [ ] Operator confirms the participant understands the free-plan backup limitation and catalog limit.
