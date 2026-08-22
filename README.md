@@ -18,7 +18,7 @@ Issuer and open-banking connections are used to identify which cards a user hold
 - Monthly, quarterly, annual, and cardmember-year benefit periods
 - Manual benefit usage and enrollment tracking
 - Sign-up bonus and annual-fee lifecycle tracking
-- Use Soon dashboard and reminders
+- Owner-scoped Use Soon dashboard and configurable in-app reminders
 - Annual keep, downgrade, or close review
 
 ## Project resources
@@ -31,4 +31,4 @@ Issuer and open-banking connections are used to identify which cards a user hold
 
 ## Status
 
-Private MVP implementation in progress. Authentication, tenant isolation, manual card entry, catalog matching, benefit and welcome-offer tracking, annual-fee review evidence, safe tracker-only lifecycle outcomes, and the owner-scoped Use Soon queue are deployed.
+Private MVP implementation in progress. Authentication, tenant isolation, manual card entry, catalog matching, benefit and welcome-offer tracking, annual-fee review evidence, safe tracker-only lifecycle outcomes, the owner-scoped Use Soon queue, and in-app lifecycle reminders are implemented.

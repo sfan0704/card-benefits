@@ -397,9 +397,9 @@ Append-only fixed evidence such as opened, annual-fee reviewed, retention offer 
 
 ## Reminders
 
-`reminders` are user-owned records with an allowlisted target type/ID, reason code, due date, timezone, lead time, delivery preference, status, and dismissal/snooze history. Reminder text is rendered from current authorized data at delivery time; queues and provider payloads use opaque reminder IDs and contain no card or benefit details.
+`reminders` are user-owned records derived from active benefit periods, welcome-offer deadlines, and card anniversaries. They retain an allowlisted target type/ID, reason code, source due date, timezone, lead time, active state, and safe card-action path. Owner controls append configuration, enable/disable, snooze, and occurrence-specific dismissal events; a changed source date creates a new occurrence rather than inheriting the prior dismissal.
 
-The same model supports benefit expiration, missing enrollment, welcome-offer deadline, annual-fee review, stale connection, and catalog-verification reminders.
+The MVP delivers reminders only while the authenticated owner is inside Card Benefits. Delivery attempts are append-only, limited to `delivered` or a bounded `render_unavailable` failure, and safely retryable without accepting an owner identifier. Email, SMS, push, provider payloads, and background external delivery remain disabled pending separate privacy, retention, region, reliability, and cost review.
 
 ## Representative card examples
 

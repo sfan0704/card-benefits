@@ -214,7 +214,7 @@ begin
     raise exception 'Closed card remained in owner Use Soon results';
   end if;
 
-  if app.export_current_user_data() ->> 'schema_version' <> '5'
+  if app.export_current_user_data() ->> 'schema_version' <> '6'
      or jsonb_array_length(app.export_current_user_data() -> 'card_retention_offer_events') <> 2
      or app.export_current_user_data()::text like '%owner_user_id%' then
     raise exception 'Account export omitted or leaked retention/closure history';

@@ -299,9 +299,11 @@ Commands:
 
 Reads use dedicated owner-scoped query functions such as `getUseSoon`, `getOwnedCards`, `getCardDetail`, and `getAnnualReview`. UI code does not assemble domain state through arbitrary table access.
 
-## Period and reminder jobs
+## Period and reminder work
 
-Use Supabase Cron/`pg_cron` for database-local scheduled work:
+The transaction-free MVP derives current benefit periods during reviewed catalog assignment and synchronizes owner reminders when the authenticated reminder surface is requested. In-app delivery records one append-only receipt for each due occurrence and exposes a bounded failure/retry path. This keeps the first delivery slice inside the existing Vercel + Supabase stack with no queue or messaging vendor.
+
+Do not enable a reminder scheduler or external channel for the MVP. If later requirements need delivery while a user is away, use Supabase Cron/`pg_cron` for database-local scheduled work such as:
 
 - generate future benefit periods idempotently
 - create/suppress reminder records
@@ -318,7 +320,7 @@ Each job has:
 - content-free run status
 - safe retry and dead-letter state without raw payloads
 
-Vercel Cron is reserved for HTTP-level work that must invoke application code. The Hobby plan runs cron at most daily and within an hour window, which is sufficient for MVP reminders but not a precise delivery promise. Do not design a benefit deadline that depends on minute-level cron timing.
+Vercel Cron is reserved for later HTTP-level work that must invoke application code. Its plan limits must be rechecked before enabling it. Do not design a benefit deadline that depends on minute-level cron timing.
 
 ## Connector boundary
 

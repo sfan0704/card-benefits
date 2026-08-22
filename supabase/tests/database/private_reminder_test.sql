@@ -1,8 +1,5 @@
 \set ON_ERROR_STOP on
 
-set role authenticated;
-set request.jwt.claims = '{"iss":"https://identity.example/","sub":"auth0|user-a","role":"authenticated"}';
-
 insert into app.reminders (
   id,
   owner_user_id,
@@ -14,7 +11,7 @@ insert into app.reminders (
 )
 values (
   'ab000000-0000-0000-0000-000000000001',
-  app_private.current_owner_id(),
+  'a0000000-0000-0000-0000-000000000001',
   'benefit_period',
   'a3000000-0000-0000-0000-000000000001',
   'benefit_expiration',
@@ -33,7 +30,7 @@ insert into app.reminder_state_events (
 )
 values (
   'ab100000-0000-0000-0000-000000000001',
-  app_private.current_owner_id(),
+  'a0000000-0000-0000-0000-000000000001',
   'ab000000-0000-0000-0000-000000000001',
   'configure',
   '2026-08-31',
@@ -50,7 +47,7 @@ insert into app.reminder_state_events (
 )
 values (
   'ab100000-0000-0000-0000-000000000002',
-  app_private.current_owner_id(),
+  'a0000000-0000-0000-0000-000000000001',
   'ab000000-0000-0000-0000-000000000001',
   'snooze',
   '2026-08-25'
@@ -65,11 +62,14 @@ insert into app.reminder_state_events (
 )
 values (
   'ab100000-0000-0000-0000-000000000003',
-  app_private.current_owner_id(),
+  'a0000000-0000-0000-0000-000000000001',
   'ab000000-0000-0000-0000-000000000001',
   'dismiss_occurrence',
   '2026-08-31'
 );
+
+set role authenticated;
+set request.jwt.claims = '{"iss":"https://identity.example/","sub":"auth0|user-a","role":"authenticated"}';
 
 do $$
 begin
@@ -99,9 +99,9 @@ begin
       true,
       '2026-08-25'
     );
-    raise exception 'Ambiguous reminder configuration was accepted';
+    raise exception 'Authenticated role directly inserted reminder state';
   exception
-    when check_violation then null;
+    when insufficient_privilege then null;
   end;
 end
 $$;
@@ -130,7 +130,7 @@ begin
     );
     raise exception 'User B changed user A reminder';
   exception
-    when foreign_key_violation then null;
+    when insufficient_privilege then null;
   end;
 end
 $$;

@@ -277,7 +277,7 @@ begin
     raise exception 'Fixed product-change lifecycle evidence is invalid';
   end if;
 
-  if app.export_current_user_data() ->> 'schema_version' <> '5'
+  if app.export_current_user_data() ->> 'schema_version' <> '6'
      or jsonb_array_length(app.export_current_user_data() -> 'card_product_change_events') <> 1
      or app.export_current_user_data()::text like '%owner_user_id%' then
     raise exception 'Account export omitted or leaked product-change lineage';
