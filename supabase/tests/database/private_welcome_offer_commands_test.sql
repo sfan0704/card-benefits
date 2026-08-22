@@ -191,7 +191,7 @@ begin
     raise exception 'Welcome offer was not cancelled';
   end if;
 
-  if app.export_current_user_data() ->> 'schema_version' <> '3'
+  if app.export_current_user_data() ->> 'schema_version' <> '4'
      or jsonb_array_length(app.export_current_user_data() -> 'welcome_offers') < 1
      or jsonb_array_length(app.export_current_user_data() -> 'welcome_offer_term_events') < 2
      or jsonb_array_length(app.export_current_user_data() -> 'welcome_offer_progress_events') < 7 then

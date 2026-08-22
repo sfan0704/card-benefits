@@ -88,6 +88,12 @@ from (
       to_regclass('app.card_annual_review_events') is not null
         and to_regprocedure('app.get_current_user_card_annual_review(uuid)') is not null
         and to_regprocedure('app.record_current_user_annual_review(uuid,date,numeric,numeric,numeric,numeric,boolean,boolean,boolean,boolean,text)') is not null
+    ),
+    (
+      '20260822000400',
+      to_regclass('app.card_retention_offer_events') is not null
+        and to_regprocedure('app.get_current_user_card_lifecycle_outcomes(uuid)') is not null
+        and to_regprocedure('app.close_current_user_card_in_tracker(uuid,date,text)') is not null
     )
 ) as migration_state(migration_version, schema_present)
 order by migration_version;
