@@ -152,6 +152,23 @@ begin
   exception
     when insufficient_privilege then null;
   end;
+
+  begin
+    insert into app.card_lifecycle_events (
+      owner_user_id,
+      user_card_id,
+      event_type,
+      occurred_on
+    ) values (
+      app_private.current_owner_id(),
+      'a1000000-0000-0000-0000-000000000001',
+      'note',
+      '2026-08-03'
+    );
+    raise exception 'Direct lifecycle insert was accepted';
+  exception
+    when insufficient_privilege then null;
+  end;
 end
 $$;
 
@@ -184,7 +201,7 @@ begin
     );
     raise exception 'User B appended lifecycle history to user A card';
   exception
-    when foreign_key_violation then null;
+    when insufficient_privilege then null;
   end;
 end
 $$;

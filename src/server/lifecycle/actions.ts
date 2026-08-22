@@ -12,6 +12,10 @@ import {
   setCurrentUserWelcomeOfferTotal,
   WelcomeOfferError,
 } from "./welcome-offer-adapter.ts";
+import {
+  AnnualReviewError,
+  recordCurrentUserAnnualReview,
+} from "./annual-review-adapter.ts";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -40,6 +44,35 @@ async function authenticatedClient() {
   await readVerifiedSupabaseIdentity(client);
   await ensureApplicationUser(client);
   return client;
+}
+
+export async function recordAnnualReview(formData: FormData): Promise<never> {
+  const cardId = formText(formData, "cardId") ?? "";
+  const path = returnPath(cardId);
+  try {
+    await recordCurrentUserAnnualReview(await authenticatedClient(), cardId, {
+      reviewOn: formText(formData, "reviewOn"),
+      expectedRecurringValue: formText(formData, "expectedRecurringValue"),
+      realizedRecurringValue: formText(formData, "realizedRecurringValue"),
+      firstYearOnlyValue: formText(formData, "firstYearOnlyValue"),
+      oneTimeCurrentYearValue: formText(formData, "oneTimeCurrentYearValue"),
+      pointsReviewed: formData.get("pointsReviewed"),
+      certificatesReviewed: formData.get("certificatesReviewed"),
+      benefitsReviewed: formData.get("benefitsReviewed"),
+      subscriptionsReviewed: formData.get("subscriptionsReviewed"),
+      note: formText(formData, "note"),
+    });
+  } catch (error) {
+    if (error instanceof AnnualReviewError && error.code === "INVALID_INPUT") {
+      redirect(`${path}?error=invalid-annual-review`);
+    }
+    redirect(`${path}?error=annual-review-unavailable`);
+  }
+  revalidatePath(path);
+  revalidatePath("/cards");
+  revalidatePath("/use-soon");
+  revalidatePath("/reminders");
+  redirect(`${path}?annual-review=recorded`);
 }
 
 export async function createWelcomeOffer(formData: FormData): Promise<never> {
