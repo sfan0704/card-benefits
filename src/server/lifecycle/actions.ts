@@ -21,6 +21,10 @@ import {
   LifecycleOutcomeError,
   recordCurrentUserRetentionOffer,
 } from "./lifecycle-outcome-adapter.ts";
+import {
+  downgradeCurrentUserCardInTracker,
+  ProductChangeError,
+} from "./product-change-adapter.ts";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -120,6 +124,30 @@ export async function closeCardInTracker(formData: FormData): Promise<never> {
   revalidatePath("/use-soon");
   revalidatePath("/reminders");
   redirect(`${path}?lifecycle=closed`);
+}
+
+export async function downgradeCardInTracker(formData: FormData): Promise<never> {
+  const cardId = formText(formData, "cardId") ?? "";
+  const path = returnPath(cardId);
+  let successorId: string;
+  try {
+    successorId = await downgradeCurrentUserCardInTracker(await authenticatedClient(), cardId, {
+      targetCardProductId: formText(formData, "targetCardProductId"),
+      changedOn: formText(formData, "changedOn"),
+      confirmation: formText(formData, "confirmation"),
+    });
+  } catch (error) {
+    if (error instanceof ProductChangeError && error.code === "INVALID_INPUT") {
+      redirect(`${path}?error=invalid-tracker-downgrade`);
+    }
+    redirect(`${path}?error=tracker-downgrade-blocked`);
+  }
+  revalidatePath(path);
+  revalidatePath(`/cards/${successorId}`);
+  revalidatePath("/cards");
+  revalidatePath("/use-soon");
+  revalidatePath("/reminders");
+  redirect(`/cards/${successorId}?lifecycle=downgraded`);
 }
 
 export async function createWelcomeOffer(formData: FormData): Promise<never> {

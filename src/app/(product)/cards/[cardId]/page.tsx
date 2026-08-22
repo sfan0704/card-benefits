@@ -8,6 +8,7 @@ import { WelcomeOfferPanel } from "../../../../components/welcome-offer-panel.ts
 import { CardDatePanel } from "../../../../components/card-date-panel.tsx";
 import { AnnualReviewPanel } from "../../../../components/annual-review-panel.tsx";
 import { LifecycleOutcomePanel } from "../../../../components/lifecycle-outcome-panel.tsx";
+import { ProductChangePanel } from "../../../../components/product-change-panel.tsx";
 import { createSupabaseServerClient } from "../../../../server/auth/supabase-server-client.ts";
 import {
   listCurrentUserCardBenefits,
@@ -39,6 +40,12 @@ import {
   getCurrentUserCardLifecycleOutcomes,
   type LifecycleOutcomeSummary,
 } from "../../../../server/lifecycle/lifecycle-outcome-adapter.ts";
+import {
+  getCurrentUserCardProductChange,
+  listCurrentUserDowngradeTargets,
+  type DowngradeTarget,
+  type ProductChangeSummary,
+} from "../../../../server/lifecycle/product-change-adapter.ts";
 
 export const metadata = { title: "Card details" };
 
@@ -77,6 +84,9 @@ type HostedCardDetail =
       annualReviewUnavailable: boolean;
       lifecycleOutcomes: LifecycleOutcomeSummary | null;
       lifecycleOutcomesUnavailable: boolean;
+      productChange: ProductChangeSummary | null;
+      downgradeTargets: readonly DowngradeTarget[];
+      productChangeUnavailable: boolean;
     }
   | { kind: "not_found" }
   | { kind: "unavailable" };
@@ -86,13 +96,15 @@ async function loadHostedCardDetail(cardId: string): Promise<HostedCardDetail> {
     const client = await createSupabaseServerClient(process.env, false);
     const card = await getCurrentUserCard(client, cardId);
     if (card === null) return { kind: "not_found" };
-    const [benefitResult, statusResult, productResult, welcomeOfferResult, annualReviewResult, lifecycleOutcomeResult] = await Promise.allSettled([
+    const [benefitResult, statusResult, productResult, welcomeOfferResult, annualReviewResult, lifecycleOutcomeResult, productChangeResult, downgradeTargetResult] = await Promise.allSettled([
       listCurrentUserCardBenefits(client, cardId),
       getCurrentUserCardCatalogStatus(client, cardId),
       listSupportedCatalogProducts(client),
       getCurrentUserCardWelcomeOffer(client, cardId),
       getCurrentUserCardAnnualReview(client, cardId),
       getCurrentUserCardLifecycleOutcomes(client, cardId),
+      getCurrentUserCardProductChange(client, cardId),
+      listCurrentUserDowngradeTargets(client, cardId),
     ]);
     return {
       kind: "found",
@@ -108,6 +120,9 @@ async function loadHostedCardDetail(cardId: string): Promise<HostedCardDetail> {
       annualReviewUnavailable: annualReviewResult.status === "rejected",
       lifecycleOutcomes: lifecycleOutcomeResult.status === "fulfilled" ? lifecycleOutcomeResult.value : null,
       lifecycleOutcomesUnavailable: lifecycleOutcomeResult.status === "rejected",
+      productChange: productChangeResult.status === "fulfilled" ? productChangeResult.value : null,
+      downgradeTargets: downgradeTargetResult.status === "fulfilled" ? downgradeTargetResult.value : [],
+      productChangeUnavailable: productChangeResult.status === "rejected" || downgradeTargetResult.status === "rejected",
     };
   } catch {
     return { kind: "unavailable" };
@@ -159,6 +174,7 @@ export default async function CardDetailPage({
   const annualReviewRecorded = firstValue(query["annual-review"]) === "recorded";
   const retentionRecorded = firstValue(query.retention) === "recorded";
   const lifecycleClosed = firstValue(query.lifecycle) === "closed";
+  const lifecycleDowngraded = firstValue(query.lifecycle) === "downgraded";
   const catalogConfirmed = firstValue(query.catalog) === "confirmed";
   const error = firstValue(query.error);
 
@@ -253,6 +269,11 @@ export default async function CardDetailPage({
           The card was marked closed in this tracker. Historical evidence was preserved; the issuer was not contacted.
         </p>
       ) : null}
+      {lifecycleDowngraded ? (
+        <p className="settings-message settings-message-success" role="status">
+          The downgrade was recorded in this tracker. The historical card and new active successor are linked; the issuer was not contacted.
+        </p>
+      ) : null}
       {catalogConfirmed ? (
         <p className="settings-message settings-message-success" role="status">
           Product confirmed. Current reviewed benefit periods were generated without importing transactions.
@@ -333,6 +354,16 @@ export default async function CardDetailPage({
           Tracker closure is unavailable or the latest safety checklist is incomplete. The card remains active here.
         </p>
       ) : null}
+      {error === "invalid-tracker-downgrade" ? (
+        <p className="settings-message settings-message-error" role="alert">
+          Choose a reviewed target, check the effective date, and type DOWNGRADE IN TRACKER exactly. No card history was changed.
+        </p>
+      ) : null}
+      {error === "tracker-downgrade-blocked" ? (
+        <p className="settings-message settings-message-error" role="alert">
+          Downgrade tracking is unavailable, the safety review is incomplete, or the catalog target is not eligible. No card history was changed.
+        </p>
+      ) : null}
       {error === "invalid-catalog-match" ? (
         <p className="settings-message settings-message-error" role="alert">
           Choose a valid supported product. No catalog match was saved.
@@ -393,6 +424,13 @@ export default async function CardDetailPage({
         cardId={card.id}
         summary={detail.lifecycleOutcomes}
         unavailable={detail.lifecycleOutcomesUnavailable}
+      />
+
+      <ProductChangePanel
+        cardId={card.id}
+        summary={detail.productChange}
+        targets={detail.downgradeTargets}
+        unavailable={detail.productChangeUnavailable}
       />
 
       {card.lifecycleStatus === "active" ? (

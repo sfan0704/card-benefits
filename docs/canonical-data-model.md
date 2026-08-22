@@ -379,15 +379,21 @@ Append-only cumulative-progress adjustments with `progress_delta`, effective dat
 
 ## Annual review and lifecycle
 
-### `annual_reviews`
+### `card_annual_review_events`
 
-One review per user card and review cycle. It snapshots the applicable annual fee, user valuations, realized benefit value entered by the user, expected recurring value, first-year-only value, decision state, and checklist completion. It links to immutable catalog versions and user overrides used for the calculation so the explanation remains reproducible.
+Append-only review snapshots per user card. Each stores the server-derived catalog version, annual fee, recurring catalog face value, separate user-entered expected/realized/first-year/one-time values, and four explicit safety checks. It preserves decision evidence without storing transactions or making a keep/close recommendation.
 
-Decision states are undecided, keep, downgrade, close, product-change, and archived. The system advises; it never submits an issuer action.
+### `card_retention_offer_events`
+
+Append-only user-reported retention evidence. Currency and the applicable product version are derived from the confirmed catalog assignment; the app never accepts an offer or contacts the issuer.
+
+### `card_product_change_events`
+
+Immutable tracker lineage between one historical source card and one active successor card. A safe downgrade requires a resolved annual-review checklist and a reviewed target from the same issuer with the same currency and an equal-or-lower annual fee. The command preserves the source card, generates only the successor's reviewed tracking periods, is idempotent, and never submits an issuer product change.
 
 ### `lifecycle_events`
 
-Append-only user-maintained events such as approved, opened, annual-fee-observed, retention-offer-noted, downgrade-planned/completed, product-change-planned/completed, closure-planned/completed, and reopened. A lifecycle event may create a new term assignment but never erases the old assignment or benefit history.
+Append-only fixed evidence such as opened, annual-fee reviewed, retention offer recorded, product changed, and closed in the tracker. Product-change lineage may create a new card and term assignment but never erases the old card, assignment, benefit, offer, review, or lifecycle history. The system records completed tracker outcomes; it never submits an issuer action.
 
 ## Reminders
 
