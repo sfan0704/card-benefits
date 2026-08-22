@@ -6,6 +6,7 @@ import { CatalogMatchPanel } from "../../../../components/catalog-match-panel.ts
 import { ManualBenefitList } from "../../../../components/manual-benefit-list.tsx";
 import { WelcomeOfferPanel } from "../../../../components/welcome-offer-panel.tsx";
 import { CardDatePanel } from "../../../../components/card-date-panel.tsx";
+import { AnnualReviewPanel } from "../../../../components/annual-review-panel.tsx";
 import { createSupabaseServerClient } from "../../../../server/auth/supabase-server-client.ts";
 import {
   listCurrentUserCardBenefits,
@@ -29,6 +30,10 @@ import {
   getCurrentUserCardWelcomeOffer,
   type WelcomeOfferSummary,
 } from "../../../../server/lifecycle/welcome-offer-adapter.ts";
+import {
+  getCurrentUserCardAnnualReview,
+  type AnnualReviewSummary,
+} from "../../../../server/lifecycle/annual-review-adapter.ts";
 
 export const metadata = { title: "Card details" };
 
@@ -63,6 +68,8 @@ type HostedCardDetail =
       catalogUnavailable: boolean;
       welcomeOffer: WelcomeOfferSummary | null;
       welcomeOfferUnavailable: boolean;
+      annualReview: AnnualReviewSummary | null;
+      annualReviewUnavailable: boolean;
     }
   | { kind: "not_found" }
   | { kind: "unavailable" };
@@ -72,11 +79,12 @@ async function loadHostedCardDetail(cardId: string): Promise<HostedCardDetail> {
     const client = await createSupabaseServerClient(process.env, false);
     const card = await getCurrentUserCard(client, cardId);
     if (card === null) return { kind: "not_found" };
-    const [benefitResult, statusResult, productResult, welcomeOfferResult] = await Promise.allSettled([
+    const [benefitResult, statusResult, productResult, welcomeOfferResult, annualReviewResult] = await Promise.allSettled([
       listCurrentUserCardBenefits(client, cardId),
       getCurrentUserCardCatalogStatus(client, cardId),
       listSupportedCatalogProducts(client),
       getCurrentUserCardWelcomeOffer(client, cardId),
+      getCurrentUserCardAnnualReview(client, cardId),
     ]);
     return {
       kind: "found",
@@ -88,6 +96,8 @@ async function loadHostedCardDetail(cardId: string): Promise<HostedCardDetail> {
       catalogUnavailable: statusResult.status === "rejected" || productResult.status === "rejected",
       welcomeOffer: welcomeOfferResult.status === "fulfilled" ? welcomeOfferResult.value : null,
       welcomeOfferUnavailable: welcomeOfferResult.status === "rejected",
+      annualReview: annualReviewResult.status === "fulfilled" ? annualReviewResult.value : null,
+      annualReviewUnavailable: annualReviewResult.status === "rejected",
     };
   } catch {
     return { kind: "unavailable" };
@@ -136,6 +146,7 @@ export default async function CardDetailPage({
   const enrollmentUpdated = firstValue(query.enrollment) === "updated";
   const welcomeUpdate = firstValue(query.welcome);
   const datesUpdated = firstValue(query.dates) === "updated";
+  const annualReviewRecorded = firstValue(query["annual-review"]) === "recorded";
   const catalogConfirmed = firstValue(query.catalog) === "confirmed";
   const error = firstValue(query.error);
 
@@ -215,6 +226,11 @@ export default async function CardDetailPage({
           Card dates were updated and fixed audit evidence was appended.
         </p>
       ) : null}
+      {annualReviewRecorded ? (
+        <p className="settings-message settings-message-success" role="status">
+          Annual-fee review evidence was saved without importing transactions or choosing an outcome.
+        </p>
+      ) : null}
       {catalogConfirmed ? (
         <p className="settings-message settings-message-success" role="status">
           Product confirmed. Current reviewed benefit periods were generated without importing transactions.
@@ -265,6 +281,16 @@ export default async function CardDetailPage({
           Card date correction is temporarily unavailable. No private data was changed.
         </p>
       ) : null}
+      {error === "invalid-annual-review" ? (
+        <p className="settings-message settings-message-error" role="alert">
+          Check the review date, non-negative values, checklist, and optional note. No review was saved.
+        </p>
+      ) : null}
+      {error === "annual-review-unavailable" ? (
+        <p className="settings-message settings-message-error" role="alert">
+          Annual-fee review evidence is unavailable or the catalog match is not ready. No history was changed.
+        </p>
+      ) : null}
       {error === "invalid-catalog-match" ? (
         <p className="settings-message settings-message-error" role="alert">
           Choose a valid supported product. No catalog match was saved.
@@ -307,6 +333,12 @@ export default async function CardDetailPage({
         openedOn={card.openedOn}
         offer={detail.welcomeOffer}
         unavailable={detail.welcomeOfferUnavailable}
+      />
+
+      <AnnualReviewPanel
+        cardId={card.id}
+        summary={detail.annualReview}
+        unavailable={detail.annualReviewUnavailable}
       />
 
       <ManualBenefitList cardId={card.id} benefits={benefits} unavailable={benefitsUnavailable} />
