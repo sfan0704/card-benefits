@@ -51,6 +51,7 @@ h1, h2, h3, p { margin-top: 0; }
 .state-pill-unknown { border-color: #c6b788; background: #fff8dc; color: #6b581d; }
 .state-pill-urgent { border-color: #efb4a4; background: #fff0eb; color: #7d3827; }
 .state-pill-soon { border-color: #b6d0eb; background: #edf5ff; color: #2f577a; }
+.state-pill-setup { border-color: #a5d7b3; background: #eff9e9; color: #275c38; }
 .state-pill-review { border-color: #d6c795; background: #fff9e4; color: #69581e; }
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 43px; padding: 0 16px; border: 1px solid transparent; border-radius: 11px; cursor: pointer; font-weight: 760; font-size: 13px; }
 .button-primary { background: var(--deep); color: white; }
@@ -75,6 +76,7 @@ h1, h2, h3, p { margin-top: 0; }
 .attention-card { display: grid; grid-template-columns: 56px minmax(0, 1fr) 220px; gap: 20px; align-items: center; padding: 21px; border: 1px solid var(--line); border-left-width: 5px; border-radius: 15px; background: var(--paper); }
 .attention-urgent { border-left-color: var(--coral); }
 .attention-soon { border-left-color: var(--blue); }
+.attention-setup { border-left-color: var(--mint); }
 .attention-review { border-left-color: var(--gold); }
 .attention-order { font-family: Georgia, serif; color: #859088; font-size: 21px; }
 .attention-meta { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 11px; }
@@ -136,6 +138,13 @@ h1, h2, h3, p { margin-top: 0; }
 .benefit-update-form input { width: 100%; min-height: 43px; padding: 0 11px; border: 1px solid #b8c2ba; border-radius: 10px; background: white; color: var(--ink); }
 .benefit-update-form input:focus { border-color: #147a61; outline: 3px solid rgba(20, 122, 97, .18); }
 .benefit-update-form small { grid-column: 1 / -1; color: var(--muted); font-size: 10px; line-height: 1.45; }
+.benefit-control-section { margin-top: 16px; padding-top: 15px; border-top: 1px solid var(--line); }
+.benefit-control-heading { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; }
+.benefit-control-heading p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+.benefit-action-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.benefit-action-form .button { min-height: 36px; padding: 0 12px; }
+.benefit-action-form .text-button { min-height: 36px; }
+.benefit-action-form small, .benefit-control-section > small { flex-basis: 100%; color: var(--muted); font-size: 10px; line-height: 1.45; }
 .empty-state { padding: 46px; border: 1px dashed #aeb9b1; border-radius: 18px; background: rgba(255,255,255,.45); text-align: center; }
 .empty-state h2 { font-family: Georgia, serif; font-size: 28px; font-weight: 500; }
 .empty-state p:last-child { max-width: 560px; margin: 0 auto; color: var(--muted); line-height: 1.55; }

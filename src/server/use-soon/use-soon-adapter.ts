@@ -8,6 +8,7 @@ export type UseSoonBenefitUsageState = "unknown" | "unused" | "partial";
 export type UseSoonBenefitUnit = "currency" | "points" | "uses";
 export type UseSoonCatalogStatus = "verified" | "stale";
 export type UseSoonAttentionTone = "urgent" | "soon" | "setup" | "review";
+export type UseSoonEnrollmentState = "not_required" | "unknown" | "enrolled" | "not_enrolled";
 
 export interface UseSoonBenefitSummary {
   periodId: string;
@@ -28,6 +29,9 @@ export interface UseSoonBenefitSummary {
   usedAmount: DecimalString | null;
   remainingAmount: DecimalString | null;
   eventCount: number;
+  enrollmentRequired: boolean;
+  enrollmentState: UseSoonEnrollmentState;
+  enrollmentEventCount: number;
   catalogStatus: UseSoonCatalogStatus;
   catalogVerifiedOn: PlainDate | null;
   catalogNextVerificationOn: PlainDate | null;
@@ -53,6 +57,7 @@ export interface UseSoonDashboardViewModel {
   unknownUsageCount: number;
   dueSoonCount: number;
   catalogReviewCount: number;
+  enrollmentAttentionCount: number;
   items: readonly UseSoonBenefitItemViewModel[];
 }
 
@@ -68,6 +73,7 @@ const ISO_CURRENCY_PATTERN = /^[A-Z]{3}$/;
 const UNITS = new Set<UseSoonBenefitUnit>(["currency", "points", "uses"]);
 const USAGE_STATES = new Set<UseSoonBenefitUsageState>(["unknown", "unused", "partial"]);
 const CATALOG_STATUSES = new Set<UseSoonCatalogStatus>(["verified", "stale"]);
+const ENROLLMENT_STATES = new Set<UseSoonEnrollmentState>(["not_required", "unknown", "enrolled", "not_enrolled"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -136,6 +142,9 @@ function parseUseSoonBenefit(value: unknown): UseSoonBenefitSummary {
     || !USAGE_STATES.has(value.usage_state as UseSoonBenefitUsageState)
     || typeof value.catalog_status !== "string"
     || !CATALOG_STATUSES.has(value.catalog_status as UseSoonCatalogStatus)
+    || typeof value.enrollment_required !== "boolean"
+    || typeof value.enrollment_state !== "string"
+    || !ENROLLMENT_STATES.has(value.enrollment_state as UseSoonEnrollmentState)
     || !(value.catalog_verified_on === null || validPlainDate(value.catalog_verified_on))
     || !(value.catalog_next_verification_on === null || validPlainDate(value.catalog_next_verification_on))
   ) {
@@ -146,6 +155,7 @@ function parseUseSoonBenefit(value: unknown): UseSoonBenefitSummary {
   const usedAmount = value.used_amount === null ? null : databaseDecimal(value.used_amount);
   const remainingAmount = value.remaining_amount === null ? null : databaseDecimal(value.remaining_amount);
   const eventCount = databaseCount(value.event_count);
+  const enrollmentEventCount = databaseCount(value.enrollment_event_count);
   const unit = value.unit as UseSoonBenefitUnit;
   const usageState = value.usage_state as UseSoonBenefitUsageState;
 
@@ -153,6 +163,7 @@ function parseUseSoonBenefit(value: unknown): UseSoonBenefitSummary {
     allowance === null
     || compareDecimals(allowance, "0") <= 0
     || eventCount === null
+    || enrollmentEventCount === null
     || ((usedAmount === null) !== (remainingAmount === null))
     || (usageState === "unknown" && usedAmount !== null)
     || (usageState !== "unknown" && usedAmount === null)
@@ -166,6 +177,8 @@ function parseUseSoonBenefit(value: unknown): UseSoonBenefitSummary {
     || (usageState === "partial" && usedAmount !== null && compareDecimals(usedAmount, "0") <= 0)
     || (unit === "currency" && (value.currency === null || !ISO_CURRENCY_PATTERN.test(value.currency as string)))
     || (unit !== "currency" && value.currency !== null)
+    || (!value.enrollment_required && value.enrollment_state !== "not_required")
+    || (value.enrollment_required && value.enrollment_state === "not_required")
   ) {
     throw new UseSoonError();
   }
@@ -189,6 +202,9 @@ function parseUseSoonBenefit(value: unknown): UseSoonBenefitSummary {
     usedAmount,
     remainingAmount,
     eventCount,
+    enrollmentRequired: value.enrollment_required,
+    enrollmentState: value.enrollment_state as UseSoonEnrollmentState,
+    enrollmentEventCount,
     catalogStatus: value.catalog_status as UseSoonCatalogStatus,
     catalogVerifiedOn: value.catalog_verified_on,
     catalogNextVerificationOn: value.catalog_next_verification_on,
@@ -228,6 +244,7 @@ function formatAmount(amount: DecimalString, unit: UseSoonBenefitUnit, currency:
 }
 
 function reasonFor(benefit: UseSoonBenefitSummary): UseSoonReason {
+  if (benefit.enrollmentRequired && benefit.enrollmentState !== "enrolled") return "enrollment_required";
   return benefit.catalogStatus === "stale" ? "catalog_verification" : "benefit_expiring";
 }
 
@@ -258,12 +275,17 @@ export function buildUseSoonDashboard(
     const benefit = byId.get(action.id);
     if (benefit === undefined) throw new UseSoonError();
     const isUnknown = benefit.usageState === "unknown";
-    const tone: UseSoonAttentionTone = benefit.catalogStatus === "stale"
+    const needsEnrollment = benefit.enrollmentRequired && benefit.enrollmentState !== "enrolled";
+    const tone: UseSoonAttentionTone = needsEnrollment
+      ? "setup"
+      : benefit.catalogStatus === "stale"
       ? "review"
       : action.urgency === "today" || action.urgency === "overdue"
         ? "urgent"
         : action.urgency === "soon" ? "soon" : "review";
-    const eyebrow = benefit.catalogStatus === "stale"
+    const eyebrow = needsEnrollment
+      ? benefit.enrollmentState === "unknown" ? "Enrollment status unknown" : "Enrollment needed"
+      : benefit.catalogStatus === "stale"
       ? "Catalog review needed"
       : isUnknown
         ? "Usage unknown"
@@ -275,7 +297,11 @@ export function buildUseSoonDashboard(
     const valueLabel = benefit.remainingAmount === null
       ? `Up to ${formatAmount(benefit.allowance, benefit.unit, benefit.currency)}`
       : `${formatAmount(benefit.remainingAmount, benefit.unit, benefit.currency)} confirmed remaining`;
-    const detail = benefit.catalogStatus === "stale"
+    const detail = needsEnrollment
+      ? benefit.enrollmentState === "unknown"
+        ? `Confirm whether this benefit is enrolled before relying on it. ${benefit.instructions}`
+        : `This benefit requires enrollment before eligible use. ${benefit.instructions}`
+      : benefit.catalogStatus === "stale"
       ? `Catalog terms need review before you rely on this value. ${benefit.instructions}`
       : isUnknown
         ? "No usage total has been reported. Unknown is kept separate from unused."
@@ -292,9 +318,9 @@ export function buildUseSoonDashboard(
       dueLabel: action.dueOn === null ? "No fixed deadline" : `Use by ${formatDate(action.dueOn)}`,
       valueLabel,
       detail,
-      actionLabel: "Report usage",
+      actionLabel: needsEnrollment ? "Update enrollment" : "Report usage",
       href: `/cards/${benefit.cardId}`,
-      knowledge: isUnknown ? "unknown" : "confirmed",
+      knowledge: isUnknown || benefit.enrollmentState === "unknown" ? "unknown" : "confirmed",
     };
   });
 
@@ -304,6 +330,9 @@ export function buildUseSoonDashboard(
     unknownUsageCount: benefits.filter(({ usageState }) => usageState === "unknown").length,
     dueSoonCount: ranked.filter(({ daysRemaining }) => daysRemaining !== null && daysRemaining >= 0 && daysRemaining <= 30).length,
     catalogReviewCount: benefits.filter(({ catalogStatus }) => catalogStatus === "stale").length,
+    enrollmentAttentionCount: benefits.filter(({ enrollmentRequired, enrollmentState }) => (
+      enrollmentRequired && enrollmentState !== "enrolled"
+    )).length,
     items,
   };
 }

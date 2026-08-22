@@ -7,6 +7,8 @@ import { ensureApplicationUser, readVerifiedSupabaseIdentity } from "../auth/sup
 import { createSupabaseServerClient } from "../auth/supabase-server-client.ts";
 import {
   ManualBenefitError,
+  setCurrentUserBenefitAttentionState,
+  setCurrentUserBenefitEnrollment,
   setCurrentUserBenefitTotal,
 } from "./manual-benefit-adapter.ts";
 
@@ -37,4 +39,48 @@ export async function reportBenefitUsageTotal(formData: FormData): Promise<never
   revalidatePath(returnPath);
   revalidatePath("/use-soon");
   redirect(`${returnPath}?usage=updated`);
+}
+
+export async function updateBenefitEnrollment(formData: FormData): Promise<never> {
+  const cardId = formText(formData, "cardId") ?? "";
+  const benefitPeriodId = formText(formData, "benefitPeriodId") ?? "";
+  const returnPath = UUID_PATTERN.test(cardId) ? `/cards/${cardId}` : "/cards";
+
+  try {
+    const client = await createSupabaseServerClient(process.env, false);
+    await readVerifiedSupabaseIdentity(client);
+    await ensureApplicationUser(client);
+    await setCurrentUserBenefitEnrollment(client, benefitPeriodId, formText(formData, "enrollmentState"));
+  } catch (error) {
+    if (error instanceof ManualBenefitError && error.code === "INVALID_INPUT") {
+      redirect(`${returnPath}?error=invalid-benefit-state`);
+    }
+    redirect(`${returnPath}?error=benefit-unavailable`);
+  }
+
+  revalidatePath(returnPath);
+  revalidatePath("/use-soon");
+  redirect(`${returnPath}?enrollment=updated`);
+}
+
+export async function updateBenefitAttentionState(formData: FormData): Promise<never> {
+  const cardId = formText(formData, "cardId") ?? "";
+  const benefitPeriodId = formText(formData, "benefitPeriodId") ?? "";
+  const returnPath = UUID_PATTERN.test(cardId) ? `/cards/${cardId}` : "/cards";
+
+  try {
+    const client = await createSupabaseServerClient(process.env, false);
+    await readVerifiedSupabaseIdentity(client);
+    await ensureApplicationUser(client);
+    await setCurrentUserBenefitAttentionState(client, benefitPeriodId, formText(formData, "attentionState"));
+  } catch (error) {
+    if (error instanceof ManualBenefitError && error.code === "INVALID_INPUT") {
+      redirect(`${returnPath}?error=invalid-benefit-state`);
+    }
+    redirect(`${returnPath}?error=benefit-unavailable`);
+  }
+
+  revalidatePath(returnPath);
+  revalidatePath("/use-soon");
+  redirect(`${returnPath}?benefit=updated`);
 }

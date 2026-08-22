@@ -1,4 +1,8 @@
-import { reportBenefitUsageTotal } from "../server/benefits/actions.ts";
+import {
+  reportBenefitUsageTotal,
+  updateBenefitAttentionState,
+  updateBenefitEnrollment,
+} from "../server/benefits/actions.ts";
 import type { ManualBenefitPeriodSummary } from "../server/benefits/manual-benefit-adapter.ts";
 import { StatePill } from "./app-shell.tsx";
 
@@ -50,6 +54,16 @@ function usageStateLabel(state: ManualBenefitPeriodSummary["usageState"]): strin
     used: "Used",
     skipped: "Skipped",
     unavailable: "Unavailable",
+  } as const;
+  return labels[state];
+}
+
+function enrollmentStateLabel(state: ManualBenefitPeriodSummary["enrollmentState"]): string {
+  const labels = {
+    not_required: "No enrollment required",
+    unknown: "Enrollment unknown",
+    enrolled: "Enrolled",
+    not_enrolled: "Not enrolled",
   } as const;
   return labels[state];
 }
@@ -109,29 +123,70 @@ export function ManualBenefitList({
             </div>
             <div className="progress-labels"><strong>{usageLabel(benefit)}</strong><span>{remainingLabel(benefit)}</span></div>
             <p>{benefit.instructions}</p>
+            {benefit.enrollmentRequired ? (
+              <div className="benefit-control-section">
+                <div className="benefit-control-heading">
+                  <div>
+                    <strong>Enrollment</strong>
+                    <p>{enrollmentStateLabel(benefit.enrollmentState)}</p>
+                  </div>
+                  <StatePill tone={benefit.enrollmentState === "enrolled" ? "private" : "review"}>
+                    {benefit.enrollmentState === "enrolled" ? "Ready" : "Needs setup"}
+                  </StatePill>
+                </div>
+                <form action={updateBenefitEnrollment} className="benefit-action-form" aria-label={`Update ${benefit.benefitName} enrollment`}>
+                  <input name="cardId" type="hidden" value={cardId} />
+                  <input name="benefitPeriodId" type="hidden" value={benefit.periodId} />
+                  <button className="button button-secondary" name="enrollmentState" type="submit" value="enrolled">Enrolled</button>
+                  <button className="button button-secondary" name="enrollmentState" type="submit" value="not_enrolled">Not enrolled</button>
+                  <button className="text-button" name="enrollmentState" type="submit" value="unknown">Set unknown</button>
+                </form>
+                <small>{benefit.enrollmentEventCount} enrollment {benefit.enrollmentEventCount === 1 ? "update" : "updates"} recorded.</small>
+              </div>
+            ) : null}
             <div className="benefit-footer">
               <span>{formatAmount(benefit.allowance, benefit.unit, benefit.currency)} allowance</span>
               <span>{benefit.eventCount} manual {benefit.eventCount === 1 ? "report" : "reports"}</span>
             </div>
-            <form action={reportBenefitUsageTotal} className="benefit-update-form">
-              <input name="cardId" type="hidden" value={cardId} />
-              <input name="benefitPeriodId" type="hidden" value={benefit.periodId} />
-              <label>
-                Cumulative amount used
-                <input
-                  autoComplete="off"
-                  defaultValue={benefit.usedAmount ?? ""}
-                  inputMode="decimal"
-                  maxLength={64}
-                  name="reportedTotal"
-                  pattern="[0-9]+([.][0-9]+)?"
-                  placeholder={benefit.usedAmount === null ? "Enter 0 to confirm unused" : undefined}
-                  required
-                />
-              </label>
-              <button className="button button-secondary" type="submit">Save total</button>
-              <small>Report only the cumulative credit, points, or uses. Do not enter purchases or merchants.</small>
-            </form>
+            {benefit.usageState === "skipped" || benefit.usageState === "unavailable" ? (
+              <form action={updateBenefitAttentionState} className="benefit-action-form benefit-control-section">
+                <input name="cardId" type="hidden" value={cardId} />
+                <input name="benefitPeriodId" type="hidden" value={benefit.periodId} />
+                <button className="button button-secondary" name="attentionState" type="submit" value="available">
+                  Restore active tracking
+                </button>
+                <small>Restoring does not change any cumulative usage you previously reported.</small>
+              </form>
+            ) : (
+              <>
+                <form action={reportBenefitUsageTotal} className="benefit-update-form">
+                  <input name="cardId" type="hidden" value={cardId} />
+                  <input name="benefitPeriodId" type="hidden" value={benefit.periodId} />
+                  <label>
+                    Cumulative amount used
+                    <input
+                      autoComplete="off"
+                      defaultValue={benefit.usedAmount ?? ""}
+                      inputMode="decimal"
+                      maxLength={64}
+                      name="reportedTotal"
+                      pattern="[0-9]+([.][0-9]+)?"
+                      placeholder={benefit.usedAmount === null ? "Enter 0 to confirm unused" : undefined}
+                      required
+                    />
+                  </label>
+                  <button className="button button-secondary" type="submit">Save total</button>
+                  <small>Report only the cumulative credit, points, or uses. Do not enter purchases or merchants.</small>
+                </form>
+                <form action={updateBenefitAttentionState} className="benefit-action-form">
+                  <input name="cardId" type="hidden" value={cardId} />
+                  <input name="benefitPeriodId" type="hidden" value={benefit.periodId} />
+                  <button className="text-button" name="attentionState" type="submit" value="unknown">Reset usage to unknown</button>
+                  <button className="text-button" name="attentionState" type="submit" value="skipped">Skip this period</button>
+                  <button className="text-button" name="attentionState" type="submit" value="unavailable">Mark unavailable</button>
+                </form>
+              </>
+            )}
           </article>
         );
       })}

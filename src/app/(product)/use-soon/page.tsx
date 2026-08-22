@@ -103,7 +103,7 @@ function HostedUseSoon({ dashboard }: { dashboard: UseSoonDashboardViewModel }) 
         <article><span>Needs attention</span><strong>{dashboard.attentionCount}</strong><small>active owner-scoped benefits</small></article>
         <article><span>Due within 30 days</span><strong>{dashboard.dueSoonCount}</strong><small>based on period deadlines</small></article>
         <article><span>Usage unknown</span><strong>{dashboard.unknownUsageCount}</strong><small>never assumed unused</small></article>
-        <article><span>Catalog review</span><strong>{dashboard.catalogReviewCount}</strong><small>stale terms stay visible</small></article>
+        <article><span>Enrollment setup</span><strong>{dashboard.enrollmentAttentionCount}</strong><small>required enrollment stays visible</small></article>
       </section>
 
       {dashboard.items.length === 0 ? (
@@ -116,7 +116,7 @@ function HostedUseSoon({ dashboard }: { dashboard: UseSoonDashboardViewModel }) 
         <section className="section-stack" aria-labelledby="attention-heading">
           <div className="section-heading">
             <div><p className="eyebrow">Priority queue</p><h2 id="attention-heading">Act with context</h2></div>
-            <p>Deadlines and confirmed value guide the order; unknown data remains explicit.</p>
+            <p>Enrollment setup comes first, then deadlines and confirmed value; unknown data remains explicit.</p>
           </div>
 
           <div className="attention-list">

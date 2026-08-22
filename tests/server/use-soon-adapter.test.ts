@@ -36,6 +36,9 @@ function benefitRow(overrides: Record<string, unknown> = {}) {
     used_amount: "8.33",
     remaining_amount: "16.67",
     event_count: 1,
+    enrollment_required: false,
+    enrollment_state: "not_required",
+    enrollment_event_count: 0,
     catalog_status: "verified",
     catalog_verified_on: "2026-08-02",
     catalog_next_verification_on: "2027-08-02",
@@ -90,6 +93,9 @@ describe("owner-scoped Use Soon adapter", () => {
       usedAmount: "8.33",
       remainingAmount: "16.67",
       eventCount: 1,
+      enrollmentRequired: false,
+      enrollmentState: "not_required",
+      enrollmentEventCount: 0,
       catalogStatus: "verified",
       catalogVerifiedOn: "2026-08-02",
       catalogNextVerificationOn: "2027-08-02",
@@ -135,9 +141,37 @@ describe("owner-scoped Use Soon adapter", () => {
     assert.equal(dashboard.unknownUsageCount, 1);
     assert.equal(dashboard.dueSoonCount, 3);
     assert.equal(dashboard.catalogReviewCount, 1);
+    assert.equal(dashboard.enrollmentAttentionCount, 0);
     assert.match(dashboard.items[0]?.valueLabel ?? "", /Up to \$25/);
     assert.match(dashboard.items[1]?.valueLabel ?? "", /\$500\.00 confirmed remaining/);
     assert.match(dashboard.items[2]?.detail ?? "", /Catalog terms need review/);
+  });
+
+  it("ranks missing enrollment before ordinary expiration urgency", async () => {
+    const client = fakeClient(async () => ({
+      data: [
+        benefitRow({
+          period_id: periodId("8"),
+          benefit_name: "Due tomorrow",
+          ends_on: "2026-08-18",
+        }),
+        benefitRow({
+          period_id: periodId("9"),
+          benefit_name: "Enrollment setup",
+          ends_on: "2026-12-31",
+          enrollment_required: true,
+          enrollment_state: "unknown",
+        }),
+      ],
+      error: null,
+    }));
+
+    const dashboard = buildUseSoonDashboard(await listCurrentUserUseSoonBenefits(client), "2026-08-16");
+    assert.deepEqual(dashboard.items.map(({ title }) => title), ["Enrollment setup", "Due tomorrow"]);
+    assert.equal(dashboard.enrollmentAttentionCount, 1);
+    assert.equal(dashboard.items[0]?.tone, "setup");
+    assert.equal(dashboard.items[0]?.actionLabel, "Update enrollment");
+    assert.match(dashboard.items[0]?.detail ?? "", /Confirm whether this benefit is enrolled/);
   });
 
   it("fails closed for malformed rows, duplicate periods, and RPC errors", async () => {

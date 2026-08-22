@@ -37,5 +37,7 @@ describe("owner-scoped Use Soon UI boundary", () => {
     assert.match(pageSource, /Nothing needs attention right now/);
     assert.match(pageSource, /Benefit attention is temporarily unavailable/);
     assert.match(pageSource, /No portfolio details were disclosed/);
+    assert.match(adapterSource, /Enrollment status unknown/);
+    assert.match(pageSource, /Enrollment setup/);
   });
 });
