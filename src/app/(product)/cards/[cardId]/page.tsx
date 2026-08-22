@@ -7,6 +7,7 @@ import { ManualBenefitList } from "../../../../components/manual-benefit-list.ts
 import { WelcomeOfferPanel } from "../../../../components/welcome-offer-panel.tsx";
 import { CardDatePanel } from "../../../../components/card-date-panel.tsx";
 import { AnnualReviewPanel } from "../../../../components/annual-review-panel.tsx";
+import { LifecycleOutcomePanel } from "../../../../components/lifecycle-outcome-panel.tsx";
 import { createSupabaseServerClient } from "../../../../server/auth/supabase-server-client.ts";
 import {
   listCurrentUserCardBenefits,
@@ -34,6 +35,10 @@ import {
   getCurrentUserCardAnnualReview,
   type AnnualReviewSummary,
 } from "../../../../server/lifecycle/annual-review-adapter.ts";
+import {
+  getCurrentUserCardLifecycleOutcomes,
+  type LifecycleOutcomeSummary,
+} from "../../../../server/lifecycle/lifecycle-outcome-adapter.ts";
 
 export const metadata = { title: "Card details" };
 
@@ -70,6 +75,8 @@ type HostedCardDetail =
       welcomeOfferUnavailable: boolean;
       annualReview: AnnualReviewSummary | null;
       annualReviewUnavailable: boolean;
+      lifecycleOutcomes: LifecycleOutcomeSummary | null;
+      lifecycleOutcomesUnavailable: boolean;
     }
   | { kind: "not_found" }
   | { kind: "unavailable" };
@@ -79,12 +86,13 @@ async function loadHostedCardDetail(cardId: string): Promise<HostedCardDetail> {
     const client = await createSupabaseServerClient(process.env, false);
     const card = await getCurrentUserCard(client, cardId);
     if (card === null) return { kind: "not_found" };
-    const [benefitResult, statusResult, productResult, welcomeOfferResult, annualReviewResult] = await Promise.allSettled([
+    const [benefitResult, statusResult, productResult, welcomeOfferResult, annualReviewResult, lifecycleOutcomeResult] = await Promise.allSettled([
       listCurrentUserCardBenefits(client, cardId),
       getCurrentUserCardCatalogStatus(client, cardId),
       listSupportedCatalogProducts(client),
       getCurrentUserCardWelcomeOffer(client, cardId),
       getCurrentUserCardAnnualReview(client, cardId),
+      getCurrentUserCardLifecycleOutcomes(client, cardId),
     ]);
     return {
       kind: "found",
@@ -98,6 +106,8 @@ async function loadHostedCardDetail(cardId: string): Promise<HostedCardDetail> {
       welcomeOfferUnavailable: welcomeOfferResult.status === "rejected",
       annualReview: annualReviewResult.status === "fulfilled" ? annualReviewResult.value : null,
       annualReviewUnavailable: annualReviewResult.status === "rejected",
+      lifecycleOutcomes: lifecycleOutcomeResult.status === "fulfilled" ? lifecycleOutcomeResult.value : null,
+      lifecycleOutcomesUnavailable: lifecycleOutcomeResult.status === "rejected",
     };
   } catch {
     return { kind: "unavailable" };
@@ -147,6 +157,8 @@ export default async function CardDetailPage({
   const welcomeUpdate = firstValue(query.welcome);
   const datesUpdated = firstValue(query.dates) === "updated";
   const annualReviewRecorded = firstValue(query["annual-review"]) === "recorded";
+  const retentionRecorded = firstValue(query.retention) === "recorded";
+  const lifecycleClosed = firstValue(query.lifecycle) === "closed";
   const catalogConfirmed = firstValue(query.catalog) === "confirmed";
   const error = firstValue(query.error);
 
@@ -231,6 +243,16 @@ export default async function CardDetailPage({
           Annual-fee review evidence was saved without importing transactions or choosing an outcome.
         </p>
       ) : null}
+      {retentionRecorded ? (
+        <p className="settings-message settings-message-success" role="status">
+          Retention-offer evidence was saved. No issuer action was initiated.
+        </p>
+      ) : null}
+      {lifecycleClosed ? (
+        <p className="settings-message settings-message-success" role="status">
+          The card was marked closed in this tracker. Historical evidence was preserved; the issuer was not contacted.
+        </p>
+      ) : null}
       {catalogConfirmed ? (
         <p className="settings-message settings-message-success" role="status">
           Product confirmed. Current reviewed benefit periods were generated without importing transactions.
@@ -291,6 +313,26 @@ export default async function CardDetailPage({
           Annual-fee review evidence is unavailable or the catalog match is not ready. No history was changed.
         </p>
       ) : null}
+      {error === "invalid-retention-offer" ? (
+        <p className="settings-message settings-message-error" role="alert">
+          Check the offer dates, non-negative estimated value, and short summary. No retention evidence was saved.
+        </p>
+      ) : null}
+      {error === "lifecycle-outcome-unavailable" ? (
+        <p className="settings-message settings-message-error" role="alert">
+          Lifecycle evidence is unavailable or this card cannot accept the update. No history was changed.
+        </p>
+      ) : null}
+      {error === "invalid-tracker-closure" ? (
+        <p className="settings-message settings-message-error" role="alert">
+          Check the closure date and type CLOSE IN TRACKER exactly. The card remains active here.
+        </p>
+      ) : null}
+      {error === "tracker-closure-blocked" ? (
+        <p className="settings-message settings-message-error" role="alert">
+          Tracker closure is unavailable or the latest safety checklist is incomplete. The card remains active here.
+        </p>
+      ) : null}
       {error === "invalid-catalog-match" ? (
         <p className="settings-message settings-message-error" role="alert">
           Choose a valid supported product. No catalog match was saved.
@@ -318,30 +360,44 @@ export default async function CardDetailPage({
           <div><div><strong>Identification source</strong><p>Connected discovery remains gated by provider validation.</p></div><strong>{card.identificationSource === "manual" ? "Added manually" : "Confirmed connection"}</strong></div>
           <div><div><strong>Catalog-backed periods</strong><p>The application does not infer benefits from a name alone.</p></div><strong>{benefits.length > 0 ? "Available" : "Not confirmed"}</strong></div>
         </div>
-        <CardDatePanel card={card} />
+        {card.lifecycleStatus === "active" ? <CardDatePanel card={card} /> : (
+          <small>Card-date history is preserved. Active tracking controls are hidden for this lifecycle state.</small>
+        )}
       </section>
 
-      <CatalogMatchPanel
+      {card.lifecycleStatus === "active" ? (
+        <>
+          <CatalogMatchPanel
+            cardId={card.id}
+            products={detail.catalogProducts}
+            status={detail.catalogStatus}
+            unavailable={detail.catalogUnavailable}
+          />
+
+          <WelcomeOfferPanel
+            cardId={card.id}
+            openedOn={card.openedOn}
+            offer={detail.welcomeOffer}
+            unavailable={detail.welcomeOfferUnavailable}
+          />
+
+          <AnnualReviewPanel
+            cardId={card.id}
+            summary={detail.annualReview}
+            unavailable={detail.annualReviewUnavailable}
+          />
+        </>
+      ) : null}
+
+      <LifecycleOutcomePanel
         cardId={card.id}
-        products={detail.catalogProducts}
-        status={detail.catalogStatus}
-        unavailable={detail.catalogUnavailable}
+        summary={detail.lifecycleOutcomes}
+        unavailable={detail.lifecycleOutcomesUnavailable}
       />
 
-      <WelcomeOfferPanel
-        cardId={card.id}
-        openedOn={card.openedOn}
-        offer={detail.welcomeOffer}
-        unavailable={detail.welcomeOfferUnavailable}
-      />
-
-      <AnnualReviewPanel
-        cardId={card.id}
-        summary={detail.annualReview}
-        unavailable={detail.annualReviewUnavailable}
-      />
-
-      <ManualBenefitList cardId={card.id} benefits={benefits} unavailable={benefitsUnavailable} />
+      {card.lifecycleStatus === "active" ? (
+        <ManualBenefitList cardId={card.id} benefits={benefits} unavailable={benefitsUnavailable} />
+      ) : null}
     </div>
   );
 }

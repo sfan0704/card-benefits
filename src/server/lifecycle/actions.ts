@@ -16,6 +16,11 @@ import {
   AnnualReviewError,
   recordCurrentUserAnnualReview,
 } from "./annual-review-adapter.ts";
+import {
+  closeCurrentUserCardInTracker,
+  LifecycleOutcomeError,
+  recordCurrentUserRetentionOffer,
+} from "./lifecycle-outcome-adapter.ts";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -73,6 +78,48 @@ export async function recordAnnualReview(formData: FormData): Promise<never> {
   revalidatePath("/use-soon");
   revalidatePath("/reminders");
   redirect(`${path}?annual-review=recorded`);
+}
+
+export async function recordRetentionOffer(formData: FormData): Promise<never> {
+  const cardId = formText(formData, "cardId") ?? "";
+  const path = returnPath(cardId);
+  try {
+    await recordCurrentUserRetentionOffer(await authenticatedClient(), cardId, {
+      offeredOn: formText(formData, "offeredOn"),
+      expiresOn: formText(formData, "expiresOn"),
+      estimatedValue: formText(formData, "estimatedValue"),
+      offerSummary: formText(formData, "offerSummary"),
+    });
+  } catch (error) {
+    if (error instanceof LifecycleOutcomeError && error.code === "INVALID_INPUT") {
+      redirect(`${path}?error=invalid-retention-offer`);
+    }
+    redirect(`${path}?error=lifecycle-outcome-unavailable`);
+  }
+  revalidatePath(path);
+  revalidatePath("/cards");
+  redirect(`${path}?retention=recorded`);
+}
+
+export async function closeCardInTracker(formData: FormData): Promise<never> {
+  const cardId = formText(formData, "cardId") ?? "";
+  const path = returnPath(cardId);
+  try {
+    await closeCurrentUserCardInTracker(await authenticatedClient(), cardId, {
+      closedOn: formText(formData, "closedOn"),
+      confirmation: formText(formData, "confirmation"),
+    });
+  } catch (error) {
+    if (error instanceof LifecycleOutcomeError && error.code === "INVALID_INPUT") {
+      redirect(`${path}?error=invalid-tracker-closure`);
+    }
+    redirect(`${path}?error=tracker-closure-blocked`);
+  }
+  revalidatePath(path);
+  revalidatePath("/cards");
+  revalidatePath("/use-soon");
+  revalidatePath("/reminders");
+  redirect(`${path}?lifecycle=closed`);
 }
 
 export async function createWelcomeOffer(formData: FormData): Promise<never> {

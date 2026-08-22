@@ -180,6 +180,15 @@ h1, h2, h3, p { margin-top: 0; }
 .annual-review-note { display: grid; gap: 7px; color: #425149; font-size: 12px; font-weight: 750; }
 .annual-review-note textarea { width: 100%; padding: 11px; border: 1px solid #b8c2ba; border-radius: 10px; background: white; color: var(--ink); resize: vertical; }
 .annual-review-note textarea:focus { border-color: #147a61; outline: 3px solid rgba(20, 122, 97, .18); }
+.lifecycle-outcome-panel { display: grid; gap: 18px; }
+.lifecycle-outcome-panel > p { margin-bottom: 0; }
+.lifecycle-outcome-panel .annual-review-latest h3 { margin: 0; font-family: Georgia, serif; font-size: 24px; font-weight: 500; }
+.lifecycle-outcome-panel .annual-review-latest > p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.lifecycle-outcome-panel small { color: var(--muted); font-size: 10px; line-height: 1.45; }
+.tracker-closure-panel { display: grid; gap: 10px; margin-top: 4px; padding: 18px; border: 1px solid #d6c795; border-radius: 14px; background: #fffaf0; }
+.tracker-closure-panel h3, .tracker-closure-panel p { margin: 0; }
+.tracker-closure-panel h3 { font-size: 16px; }
+.tracker-closure-panel p { color: var(--muted); font-size: 12px; line-height: 1.55; }
 .empty-state { padding: 46px; border: 1px dashed #aeb9b1; border-radius: 18px; background: rgba(255,255,255,.45); text-align: center; }
 .empty-state h2 { font-family: Georgia, serif; font-size: 28px; font-weight: 500; }
 .empty-state p:last-child { max-width: 560px; margin: 0 auto; color: var(--muted); line-height: 1.55; }
