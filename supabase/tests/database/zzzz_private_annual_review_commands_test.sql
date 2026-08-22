@@ -140,7 +140,7 @@ begin
     raise exception 'Annual review history was overwritten or lifecycle evidence count drifted';
   end if;
 
-  if app.export_current_user_data() ->> 'schema_version' <> '5'
+  if app.export_current_user_data() ->> 'schema_version' <> '6'
      or jsonb_array_length(app.export_current_user_data() -> 'card_annual_review_events') <> 2
      or app.export_current_user_data()::text like '%owner_user_id%' then
     raise exception 'Account export omitted or leaked private annual-review history';

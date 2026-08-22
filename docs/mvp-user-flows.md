@@ -316,15 +316,11 @@ If a valuation, cap status, or eligibility fact is missing, say what is missing 
 
 ## Flow 11: reminders
 
-Users can configure default lead times and override them per benefit or card. Supported reasons include expiration, enrollment, welcome-offer deadline, annual review, stale connection, and missing catalog verification.
+The app derives one owner-scoped reminder for each active benefit expiration, welcome-offer deadline, and annual-fee review date. Users can change the lead time, mute or enable a reminder, snooze it, and dismiss only the current due-date occurrence.
 
-Notification previews avoid sensitive detail on lock screens by default:
+The MVP records delivery only inside the authenticated Card Benefits reminder page. A failed in-app render preserves a bounded failure code and offers a safe retry; it never accepts an owner identifier from the caller.
 
-> A Card Benefits item needs attention in 7 days.
-
-The authenticated app reveals the card and benefit. Users can opt into descriptive notification text later.
-
-Snooze and dismiss are reversible and appear in reminder history.
+Email, SMS, push, lock-screen previews, and other external notification payloads are disabled. Adding one requires a separate privacy, retention, region, reliability, and cost review. Snooze, dismiss, configuration, and delivery attempts remain append-only and appear in the owner's export.
 
 ## Flow 12: annual keep, downgrade, or close review
 

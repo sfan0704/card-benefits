@@ -51,6 +51,8 @@ describe("Supabase migration promotion boundary", () => {
     assert.match(preflight, /Schema does not match migration 20260803000300/);
     assert.match(preflight, /20260822000500/);
     assert.match(preflight, /app\.card_product_change_events/);
+    assert.match(preflight, /20260822000600/);
+    assert.match(preflight, /app\.reminder_delivery_events/);
     assert.doesNotMatch(preflight, /\b(?:insert|update|delete|alter|create|drop|truncate)\b/i);
   });
 });
