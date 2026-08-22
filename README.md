@@ -8,12 +8,12 @@ The product helps people who manage multiple rewards cards understand what each 
 
 Card Benefits is not a budgeting or transaction-tracking application. It will not store full card numbers, security codes, issuer credentials, or transaction history.
 
-Issuer and open-banking connections are used to identify which cards a user holds. The application maintains a versioned catalog of card products and benefits, while users track benefit usage manually.
+The private beta uses manual card entry and a versioned catalog while users track benefit usage manually. Issuer and open-banking discovery remains disabled until a metadata-only provider passes the privacy and deletion gates.
 
 ## MVP capabilities
 
 - Private user accounts with strict data isolation
-- Connected-card discovery across major issuers
+- Manual card entry with exact reviewed-product confirmation
 - Canonical card and benefit catalog
 - Monthly, quarterly, annual, and cardmember-year benefit periods
 - Manual benefit usage and enrollment tracking
@@ -28,8 +28,10 @@ Issuer and open-banking connections are used to identify which cards a user hold
 - [Integration research](docs/integration-research.md)
 - [Reviewed catalog publication runbook](docs/runbooks/catalog-publication.md)
 - [MVP go/no-go review](docs/mvp-go-no-go-review.md)
+- [Private-beta participant guide](docs/private-beta-participant-guide.md)
+- [Private-beta operations runbook](docs/runbooks/private-beta-operations.md)
 - [Linear MVP project](https://linear.app/card-benefits/project/mvp-178adfc597d5)
 
 ## Status
 
-The manual-first private MVP is in final validation. Authentication, tenant isolation, manual card entry, reviewed catalog matching, benefit and welcome-offer tracking, annual-fee review evidence, safe tracker-only lifecycle outcomes, the owner-scoped Use Soon queue, in-app reminders, export, and operator-assisted deletion are implemented. Provider-assisted discovery and hosted Best Card recommendations remain disabled until their evidence gates pass.
+The manual-first private MVP and its operating materials are implemented. Invitations remain blocked until the operator confirms MFA and chooses the private support channel; the initial cohort is capped at five outside participants. Authentication, tenant isolation, manual card entry, reviewed catalog matching, benefit and welcome-offer tracking, annual-fee review evidence, safe tracker-only lifecycle outcomes, the owner-scoped Use Soon queue, in-app reminders, export, and operator-assisted deletion are implemented. Provider-assisted discovery and hosted Best Card recommendations remain disabled until their evidence gates pass.

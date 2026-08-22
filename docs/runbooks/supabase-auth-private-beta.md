@@ -110,11 +110,11 @@ The migrations grant authenticated access only to the required `app` and `catalo
 
 ## Application environment
 
-Set these only in the Vercel preview/production environment, never in a committed `.env` file:
+Set these only in the Vercel Production environment, never in a committed `.env` file. The current Vercel Preview environment intentionally has no hosted Auth/database variables and cannot authenticate. If an authenticated preview is justified later, use development-project values and an exact preview callback; never reuse production values.
 
 | Variable | Rule |
 | --- | --- |
-| `APP_ENV` | `preview` or `production` |
+| `APP_ENV` | `production`; `preview` is supported only for a future explicitly configured non-production environment |
 | `APP_ORIGIN` | Exact HTTPS application origin without a path |
 | `SUPABASE_URL` | Exact HTTPS Supabase project origin |
 | `SUPABASE_PUBLISHABLE_KEY` | Project key beginning with `sb_publishable_`; never a secret/service-role key |
