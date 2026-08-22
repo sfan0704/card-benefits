@@ -71,6 +71,12 @@ from (
       '20260816000200',
       to_regprocedure('app.set_current_user_benefit_enrollment(uuid,text)') is not null
         and to_regprocedure('app.set_current_user_benefit_attention_state(uuid,text)') is not null
+    ),
+    (
+      '20260822000100',
+      to_regclass('app.welcome_offer_term_events') is not null
+        and to_regprocedure('app.create_current_user_welcome_offer(uuid,date,date,numeric,numeric,text,text)') is not null
+        and to_regprocedure('app.get_current_user_card_welcome_offer(uuid)') is not null
     )
 ) as migration_state(migration_version, schema_present)
 order by migration_version;
