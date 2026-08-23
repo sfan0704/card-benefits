@@ -97,7 +97,7 @@ CAR-42 production verification immediately before this review showed GitHub CI g
 - Keep provider connection controls and hosted Best Card recommendations disabled.
 - Tell testers that catalog-backed benefits currently cover only the reviewed supported cohort.
 - Keep deletion operator-assisted and follow the exact Auth-user-first deletion runbook.
-- Confirm operator MFA on GitHub, Supabase, Google Cloud, and Vercel before inviting testers.
+- Use no-cost individual MFA or passkeys wherever the current provider plan includes them. Do not upgrade solely for organization-wide enforcement during the five-person private beta; protect any provider without no-cost MFA using a unique password, provider security alerts, and active-session review.
 - Use synthetic data for any deletion/recovery drill; never run the restore drill against production.
 
 ### Explicit no-go decisions
@@ -109,4 +109,4 @@ CAR-42 production verification immediately before this review showed GitHub CI g
 
 ## Recommendation
 
-Proceed only with a small manual-first private beta after the CAR-18 deletion fix is deployed and the operator confirms MFA. This cut is honest about its limited catalog and makes unsupported guidance unavailable rather than guessing. Do not describe it as issuer-connected or as capable of Best Card recommendations yet.
+Proceed only with a small manual-first private beta after the CAR-18 deletion fix is deployed and the operator completes the remaining invitation controls. The operator accepted the current free-plan security posture on August 23, 2026: paid MFA or team-enforcement upgrades are deferred, while no-cost individual protections remain recommended. This cut is honest about its limited catalog and makes unsupported guidance unavailable rather than guessing. Do not describe it as issuer-connected or as capable of Best Card recommendations yet.

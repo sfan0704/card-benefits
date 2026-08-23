@@ -182,7 +182,7 @@ Required configuration and tests:
 - request-scoped clients only; no session/client state survives between Vercel requests
 - rolling and absolute session limits when supported by the selected Supabase plan
 - recent-authentication check for export, deletion, and connector revocation
-- operator MFA on Supabase and Google Cloud accounts
+- no-cost individual MFA or passkeys on operator accounts where the current provider plan offers them; paid organization-wide enforcement is not required for the constrained private beta
 
 `@supabase/ssr` is still documented as beta, so its exact version is pinned. CAR-13 must prove callback, refresh rotation, concurrent requests, logout, cache headers, cookie attributes, and absence from client bundles. Failure of the server-only `HttpOnly` pattern is a production blocker and reopens the Auth0 alternative; it is not permission to weaken CAR-7.
 
@@ -564,7 +564,7 @@ No production release until:
 - all owner-scoped schema, RLS, and cross-user tests pass
 - Supabase Auth Google OAuth is configured with exact production origins/callbacks
 - session callback, refresh, cache, logout, and client-bundle tests prove that browser JavaScript cannot read session tokens
-- operator MFA is enabled on GitHub, Supabase, Google Cloud, Vercel, domain registrar, and any future email provider
+- no-cost individual MFA or passkeys are enabled on operator accounts wherever the current provider plan offers them; a paid enforcement tier becomes a gate only before multiple administrators or materially broader access
 - backup, restore, export, deletion, and incident exercises pass with synthetic data
 - authenticated responses are no-store and security headers pass
 - secret scanning finds no credentials or real provider payloads

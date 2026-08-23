@@ -40,7 +40,9 @@ describe("private-beta operating boundary", () => {
     assert.match(operations, /Preview builds receive no hosted Auth\/database variables and cannot authenticate/);
     assert.match(operations, /Production has only `APP_ENV`, `APP_ORIGIN`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`/);
     assert.match(operations, /no service-role key or database password in app environment/i);
-    assert.match(operations, /Operator confirms MFA on GitHub, Supabase, Google Cloud, and Vercel/);
+    assert.match(operations, /no paid upgrade solely for MFA or team enforcement/i);
+    assert.match(operations, /Recommended, non-blocking: enable individual MFA or passkeys/i);
+    assert.match(operations, /unique password stored in the operator's password manager/i);
     assert.match(operations, /Keep the Google OAuth consent screen in Testing/);
     assert.match(operations, /cap its private tester allowlist at the operator plus five participants/);
     assert.match(operations, /incomplete brand configuration, and zero test users/);
