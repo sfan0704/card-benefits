@@ -24,8 +24,8 @@ The reviewed catalog currently supports only the U.S. consumer American Express 
 
 | Surface | Development | Production | Minimum access |
 | --- | --- | --- | --- |
-| GitHub | Feature branches and pull requests in `sfan0704/card-benefits` | Protected `main`; changes arrive through reviewed PRs | Repository-scoped GitHub/Supabase/Vercel apps; operator account with MFA |
-| Supabase | Project `mhppghkxnalfoispkija` | Project `atgnooivdbdrihxwfelf`, US East | Operator dashboard access with MFA; browser app receives only the publishable key |
+| GitHub | Feature branches and pull requests in `sfan0704/card-benefits` | Protected `main`; changes arrive through reviewed PRs | Repository-scoped GitHub/Supabase/Vercel apps; no-cost individual MFA or passkey where available |
+| Supabase | Project `mhppghkxnalfoispkija` | Project `atgnooivdbdrihxwfelf`, US East | Operator dashboard access with current-plan account protections; browser app receives only the publishable key |
 | Google OAuth | Non-production redirect origins | Exact production redirect origin; consent screen remains in Testing with a private tester allowlist | Client secret exists only in Google Cloud and Supabase provider settings |
 | Vercel | Preview builds receive no hosted Auth/database variables and cannot authenticate | Production has only `APP_ENV`, `APP_ORIGIN`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`, scoped to Production | Repository-scoped integration; no service-role key or database password in app environment |
 
@@ -35,7 +35,7 @@ Rules:
 2. Never expose `SUPABASE_SECRET_KEY`, a service-role key, an access token, or a database URL to Vercel application code. Current server requests use the user's cookie-backed Supabase session and owner-derived database functions.
 3. Keep GitHub App access limited to this repository and Supabase production deployment limited to `main` with working directory `.`.
 4. Store credentials only in their provider settings or the operator's password manager. Never paste them into GitHub, Linear, chat, screenshots, shell history, or project files.
-5. Enable MFA on GitHub, Supabase, Google Cloud, and Vercel before the first external invitation. Review active sessions and recovery methods at the same time.
+5. Use no-cost individual MFA or passkeys on GitHub, Supabase, Google Cloud, and Vercel wherever the current plan offers them. A paid MFA or team-enforcement tier is not a gate for this five-person, single-operator cohort. For any provider without a no-cost option, use a unique password stored in the operator's password manager, retain provider security alerts, and review active sessions monthly. Revisit paid enforcement before adding another administrator or materially broadening access.
 6. Review access monthly and immediately after any lost device, suspicious sign-in, or collaborator change. The current beta has no collaborator role.
 7. Keep the Google OAuth consent screen in Testing and cap its private tester allowlist at the operator plus five participants. Add an invited Google account immediately before its first sign-in and remove it when the participant leaves or deletion completes. Do not publish the OAuth app; a future move out of Testing requires an application-level admission gate and a new privacy review.
 
@@ -48,7 +48,8 @@ Rules:
 - [x] Privacy language is linked before Google sign-in and from the disabled connection boundary.
 - [x] Read-only Vercel inventory on August 22, 2026 showed only the four expected production-scoped variables and no service-role key or database credential; values were not opened or copied.
 - [x] Read-only Google Auth inventory on August 22, 2026 showed an External app in Testing, incomplete brand configuration, and zero test users; no email address was copied.
-- [ ] Operator confirms MFA on GitHub, Supabase, Google Cloud, and Vercel.
+- [x] Operator accepted the free-plan security posture on August 23, 2026: no paid upgrade solely for MFA or team enforcement during the first five-person cohort.
+- [ ] Recommended, non-blocking: enable individual MFA or passkeys wherever the current provider plan includes them and store recovery codes separately.
 - [x] Google Auth brand settings contain the production homepage, deployed `/privacy` URL, and exact production app domain; the Audience page reported configuration complete and remained External/Testing rather than published after the CAR-19 deployment on August 22, 2026. No personal contact field was changed or copied.
 - [ ] Operator replaces `[private support channel]` in the invitation before sending it.
 - [ ] Operator adds only the invited Google account to the private OAuth tester allowlist and confirms the consent screen remains in Testing.
@@ -179,7 +180,7 @@ Do not grow beyond five outside participants until all criteria hold for at leas
 - every participant can correctly state that connections and transactions are not enabled;
 - no participant submits prohibited financial data through app fields or support after the onboarding reminder;
 - zero cross-tenant observation, secret exposure, or incomplete deletion;
-- operator MFA and least-privilege access remain confirmed; and
+- current-plan individual account protections and least-privilege access remain confirmed; paid team enforcement is required only if the operating model grows beyond one administrator; and
 - privacy, export, deletion, and support copy match actual production behavior.
 
 ### Usefulness
