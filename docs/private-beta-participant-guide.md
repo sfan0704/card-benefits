@@ -32,9 +32,9 @@ Do not join with an account or data you cannot afford to reconstruct. The curren
 >
 > Before signing in, read the privacy notice linked on the sign-in page. Use the app only with labels and cumulative totals you are comfortable storing in the beta. Never enter or send card numbers, masked digits, statements, financial screenshots, issuer logins, transactions, or balances.
 >
-> Please use **[private support channel]** for feedback or a deletion request follow-up. Do not post private portfolio details in GitHub or Linear.
+> Reply directly to this invitation for feedback or a deletion-request follow-up. Do not post private portfolio details in GitHub or Linear.
 
-Replace the bracketed support channel before sending. Add only that participant's Google account to the private OAuth tester allowlist, then send invitations one at a time. Do not publish the OAuth app, create a public signup link, or create a group thread containing participant identities.
+Immediately before sending, add only that participant's Google account to the private OAuth tester allowlist. This is a required sign-in step while Google Auth remains in Testing, not a separate planning gate. Send invitations one at a time. Do not publish the OAuth app, create a public signup link, or create a group thread containing participant identities.
 
 ## Safe feedback
 
@@ -72,4 +72,4 @@ The operator may ask only whether each task succeeded and what was confusing. Do
 
 ## Leaving the beta
 
-You can stop using the app without deleting immediately, download your export, or type `DELETE` in Settings to request complete account deletion. Use the invitation's private support channel if the operator has not acknowledged a deletion request within one business day. The operator removes your Google account from the private OAuth tester allowlist when you leave or deletion completes.
+You can stop using the app without deleting immediately, download your export, or type `DELETE` in Settings to request complete account deletion. Reply directly to the invitation if the operator has not acknowledged a deletion request within one business day. The operator removes your Google account from the private OAuth tester allowlist when you leave or deletion completes.
