@@ -1,5 +1,8 @@
 \set ON_ERROR_STOP on
 
+-- current_date inputs in this file model the card's default lifecycle timezone.
+set timezone = 'America/New_York';
+
 insert into catalog.catalog_packages (
   id, package_key, schema_version, package_kind, content_sha256,
   review_status, approved_on, imported_by, change_summary

@@ -41,7 +41,7 @@ describe("private-beta operating boundary", () => {
     assert.match(operations, /Production has only `APP_ENV`, `APP_ORIGIN`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`/);
     assert.match(operations, /no service-role key or database password in app environment/i);
     assert.match(operations, /no paid upgrade solely for MFA or team enforcement/i);
-    assert.match(operations, /Recommended, non-blocking: enable individual MFA or passkeys/i);
+    assert.match(operations, /Optional: enable individual MFA or passkeys/i);
     assert.match(operations, /unique password stored in the operator's password manager/i);
     assert.match(operations, /Keep the Google OAuth consent screen in Testing/);
     assert.match(operations, /cap its private tester allowlist at the operator plus five participants/);
@@ -83,8 +83,10 @@ describe("private-beta operating boundary", () => {
     assert.match(operations, /at least 14 consecutive days/);
     assert.match(operations, /at least four of five participants can identify an available supported benefit/);
     assert.match(operations, /not transaction volume, spend, balances, budgets, engagement time, or advertising metrics/);
-    assert.match(participantGuide, /Replace the bracketed support channel before sending/);
+    assert.match(participantGuide, /Reply directly to this invitation/);
+    assert.doesNotMatch(participantGuide, /\[private support channel\]/);
     assert.match(participantGuide, /Do not publish the OAuth app, create a public signup link/i);
-    assert.match(participantGuide, /Add only that participant's Google account to the private OAuth tester allowlist/);
+    assert.match(participantGuide, /add only that participant's Google account to the private OAuth tester allowlist/i);
+    assert.match(operations, /just-in-time technical step, not a readiness blocker/i);
   });
 });

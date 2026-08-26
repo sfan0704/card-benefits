@@ -39,7 +39,7 @@ Rules:
 6. Review access monthly and immediately after any lost device, suspicious sign-in, or collaborator change. The current beta has no collaborator role.
 7. Keep the Google OAuth consent screen in Testing and cap its private tester allowlist at the operator plus five participants. Add an invited Google account immediately before its first sign-in and remove it when the participant leaves or deletion completes. Do not publish the OAuth app; a future move out of Testing requires an application-level admission gate and a new privacy review.
 
-## Pre-invitation checklist
+## MVP readiness and invitation steps
 
 - [x] CAR-18 two-user isolation, export, deletion, stale-session, responsive, and production smoke checks passed.
 - [x] Production includes migration `20260822000700 safe_complete_account_deletion`.
@@ -49,12 +49,11 @@ Rules:
 - [x] Read-only Vercel inventory on August 22, 2026 showed only the four expected production-scoped variables and no service-role key or database credential; values were not opened or copied.
 - [x] Read-only Google Auth inventory on August 22, 2026 showed an External app in Testing, incomplete brand configuration, and zero test users; no email address was copied.
 - [x] Operator accepted the free-plan security posture on August 23, 2026: no paid upgrade solely for MFA or team enforcement during the first five-person cohort.
-- [ ] Recommended, non-blocking: enable individual MFA or passkeys wherever the current provider plan includes them and store recovery codes separately.
+- Optional: enable individual MFA or passkeys wherever the current provider plan includes them and store recovery codes separately.
 - [x] Google Auth brand settings contain the production homepage, deployed `/privacy` URL, and exact production app domain; the Audience page reported configuration complete and remained External/Testing rather than published after the CAR-19 deployment on August 22, 2026. No personal contact field was changed or copied.
-- [ ] Operator replaces `[private support channel]` in the invitation before sending it.
-- [ ] Operator adds only the invited Google account to the private OAuth tester allowlist and confirms the consent screen remains in Testing.
-- [ ] Operator confirms the participant understands the free-plan backup limitation and catalog limit.
-- [ ] Operator records the invitation date and a non-sensitive participant alias in a private operator-only list, not GitHub or Linear.
+- [x] Direct replies to the one-to-one invitation are the default MVP support path; no separate support tool or channel decision is required.
+- [x] The participant guide discloses the free-plan backup and catalog limits; no separate acknowledgement is required for this MVP.
+- At invitation time, add only the exact invited Google account to the private OAuth tester allowlist and confirm the consent screen remains in Testing. This is a just-in-time technical step, not a readiness blocker.
 
 Invite one participant first. Complete the core exercise and review support load before inviting the next. Stop at five outside participants. While the consent screen remains in Testing, a forwarded signup URL does not admit a Google account that is absent from the private tester allowlist.
 
@@ -93,7 +92,7 @@ No third-party analytics, session replay, support widget, Sentry, or log drain i
 
 ## Support intake and triage
 
-Participants use the private channel named in their invitation. The operator creates a sanitized Linear issue only after removing identity and portfolio details.
+Participants reply directly to their one-to-one invitation. The operator creates a sanitized Linear issue only after removing identity and portfolio details.
 
 | Severity | Example | First response |
 | --- | --- | --- |
@@ -159,7 +158,7 @@ Until automatic backup and a platform restore rehearsal pass, keep the cohort at
 
 ## Deletion and privacy response
 
-Follow [Supabase Auth private-beta setup](./supabase-auth-private-beta.md) exactly. A participant can export at any time and request deletion from Settings. Acknowledge through the private support channel, complete the verified request within 24 hours, and record only a content-free completion status. Never paste the owner ID, Auth subject, email, receipt contents, or export into Linear or GitHub.
+Follow [Supabase Auth private-beta setup](./supabase-auth-private-beta.md) exactly. A participant can export at any time and request deletion from Settings. Acknowledge through the direct invitation reply, complete the verified request within 24 hours, and record only a content-free completion status. Never paste the owner ID, Auth subject, email, receipt contents, or export into Linear or GitHub.
 
 The user-facing `/privacy` route and Settings boundary must remain accurate before any connection control is enabled. A connector PR is blocked unless it updates the actual field contract, consent, provider identity, retention, disconnect/revocation, deletion, cost, and incident language together.
 

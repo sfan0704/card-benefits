@@ -1,5 +1,8 @@
 \set ON_ERROR_STOP on
 
+-- current_date inputs in this file model the card's default lifecycle timezone.
+set timezone = 'America/New_York';
+
 do $$
 declare
   prohibited_name text;
