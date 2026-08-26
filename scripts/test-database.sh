@@ -5,7 +5,6 @@ CARD_TEST_ROOT=""
 CARD_TEST_DATA=""
 CARD_TEST_SOCKET=""
 CARD_TEST_PORT="55432"
-CARD_TEST_TIMEZONE="America/New_York"
 
 cleanup() {
   local card_test_exit_code=$?
@@ -43,17 +42,17 @@ else
   PSQL=(psql -X -v ON_ERROR_STOP=1 -h "${CARD_TEST_SOCKET}" -p "${CARD_TEST_PORT}" -d postgres)
 fi
 
-PGTZ="${CARD_TEST_TIMEZONE}" "${PSQL[@]}" -f supabase/tests/database/bootstrap.sql >/dev/null
+"${PSQL[@]}" -f supabase/tests/database/bootstrap.sql >/dev/null
 for migration in supabase/migrations/*.sql; do
-  PGTZ="${CARD_TEST_TIMEZONE}" "${PSQL[@]}" -f "${migration}" >/dev/null
+  "${PSQL[@]}" -f "${migration}" >/dev/null
 done
 for preflight in supabase/tests/preflight/*.sql; do
-  PGTZ="${CARD_TEST_TIMEZONE}" "${PSQL[@]}" -f "${preflight}"
+  "${PSQL[@]}" -f "${preflight}"
 done
-PGTZ="${CARD_TEST_TIMEZONE}" "${PSQL[@]}" -f supabase/seed.sql >/dev/null
+"${PSQL[@]}" -f supabase/seed.sql >/dev/null
 for database_test in supabase/tests/database/*_test.sql; do
-  PGTZ="${CARD_TEST_TIMEZONE}" "${PSQL[@]}" -f "${database_test}"
+  "${PSQL[@]}" -f "${database_test}"
 done
 for operator_test in supabase/tests/operator/*.sql; do
-  PGTZ="${CARD_TEST_TIMEZONE}" "${PSQL[@]}" -f "${operator_test}"
+  "${PSQL[@]}" -f "${operator_test}"
 done
