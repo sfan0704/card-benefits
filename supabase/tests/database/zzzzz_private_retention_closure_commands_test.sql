@@ -1,5 +1,9 @@
 \set ON_ERROR_STOP on
 
+-- Keep PostgreSQL current_date aligned with the card's default lifecycle timezone.
+-- Without this, the test is one day ahead between 00:00 and 04:00 UTC.
+set timezone = 'America/New_York';
+
 insert into app_private.users (id)
 values
   ('a4000000-0000-0000-0000-000000000001'),
