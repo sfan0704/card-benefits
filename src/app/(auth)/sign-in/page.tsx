@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { DisposableTestSignInForm } from "../../../components/disposable-test-sign-in-form.tsx";
 import { startDisposableTestSignIn, startGoogleSignIn } from "../../../server/auth/actions.ts";
 
 export const dynamic = "force-dynamic";
@@ -35,10 +36,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
         {process.env.APP_ENV === "integration" ? (
           <div>
             <p className="auth-message">Disposable local test environment</p>
-            <form action={startDisposableTestSignIn}>
-              <button className="button button-primary auth-button" name="persona" value="alex" type="submit">Test as Alex</button>
-              <button className="button button-secondary auth-button" name="persona" value="blake" type="submit">Test as Blake</button>
-            </form>
+            <DisposableTestSignInForm signInAction={startDisposableTestSignIn} />
           </div>
         ) : (
           <form action={startGoogleSignIn}>
