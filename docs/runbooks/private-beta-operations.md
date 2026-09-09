@@ -9,12 +9,11 @@ This runbook is the solo operator's release, support, incident, recovery, and ex
 
 ## Release boundary
 
-The beta may offer Google sign-in, manual cards, exact reviewed-product confirmation, manual cumulative benefit and welcome-offer tracking, Use Soon, in-app reminders, annual-review evidence, tracker-only lifecycle outcomes, export, and operator-assisted deletion.
+The beta may offer Google sign-in, manual cards, exact reviewed-product confirmation, manual cumulative benefit and welcome-offer tracking, Use Soon, catalog-only Best Card guidance for reviewed categories, in-app reminders, annual-review evidence, tracker-only lifecycle outcomes, export, and operator-assisted deletion.
 
 Keep these controls unavailable:
 
 - issuer or financial-data-provider connect, refresh, reconnect, and disconnect;
-- hosted Best Card recommendations;
 - email, SMS, push, webhooks, or background external notification delivery;
 - any purchase, merchant, transaction, statement, balance, payment, budget, card-number, masked-digit, security-code, expiration, or issuer-credential field.
 
@@ -43,7 +42,7 @@ Rules:
 
 - [x] CAR-18 two-user isolation, export, deletion, stale-session, responsive, and production smoke checks passed.
 - [x] Production includes migration `20260822000700 safe_complete_account_deletion`.
-- [x] Hosted Best Card fails closed and provider/external reminder controls are disabled.
+- [x] Hosted Best Card uses owner-scoped reviewed evidence and fails closed for unsupported, stale, or incomplete comparisons; provider and external reminder controls are disabled.
 - [x] A synthetic logical deletion and restore drill passed outside production and cleaned up its rows.
 - [x] Privacy language is linked before Google sign-in and from the disabled connection boundary.
 - [x] Read-only Vercel inventory on August 22, 2026 showed only the four expected production-scoped variables and no service-role key or database credential; values were not opened or copied.
@@ -78,7 +77,7 @@ No third-party analytics, session replay, support widget, Sentry, or log drain i
 
 - confirm the production Vercel deployment is Ready and the intended commit is current;
 - confirm Supabase database/API/Auth health and expected latest migration;
-- complete a read-only sign-in, My Cards list/detail, Use Soon, Reminders, Settings, export-link-presence, and hosted Best Card fail-closed smoke check;
+- complete a read-only sign-in, My Cards list/detail, Use Soon, Reminders, Settings, export-link-presence, and Best Card reviewed-category/fail-closed smoke check;
 - review Vercel and Supabase error summaries for unexpected rates or sanitized codes, without copying request bodies, cookies, user identities, or query results; and
 - confirm provider connection and external notification controls remain disabled.
 

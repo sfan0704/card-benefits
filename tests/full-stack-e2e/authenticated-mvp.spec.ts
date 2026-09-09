@@ -15,28 +15,39 @@ test("joins browser, server actions, Auth, RLS, export, and sign-out", async ({ 
   await alex.goto("/cards");
   await expect(alex.getByRole("heading", { name: "No cards saved yet." })).toBeVisible();
   await alex.getByText("Add a card manually").click();
-  await alex.getByLabel("Issuer").fill("CAR-44 Synthetic Bank");
-  await alex.getByLabel("Card product").fill("CAR-44 Synthetic Rewards");
-  await alex.getByLabel(/Nickname/).fill("Alex test card");
+  await alex.getByLabel("Issuer").fill("American Express");
+  await alex.getByLabel("Card product").fill("The Platinum Card");
+  await alex.getByLabel(/Nickname/).fill("Alex Platinum");
   await alex.getByLabel(/Opened on/).fill("2026-08-01");
   await alex.getByRole("button", { name: "Save private card" }).click();
 
   await expect(alex).toHaveURL(/\/cards\/[0-9a-f-]+\?created=true$/);
-  await expect(alex.getByRole("heading", { level: 1, name: "CAR-44 Synthetic Rewards" })).toBeVisible();
+  await expect(alex.getByRole("heading", { level: 1, name: "The Platinum Card" })).toBeVisible();
   await expect(alex.getByText(/private card was saved/i)).toBeVisible();
+  await alex.getByRole("button", { name: "Confirm The Platinum Card" }).click();
+  await expect(alex).toHaveURL(/\?catalog=confirmed$/);
+  await expect(alex.getByText(/Product confirmed/)).toBeVisible();
+
+  await alex.goto("/best-card?category=prepaid_amex_travel_hotels&pointValue=0.01&capStatus=unknown");
+  await expect(alex.getByRole("heading", { level: 2, name: "Alex Platinum" }).first()).toBeVisible();
+  await expect(alex.getByText("5 points / $1").first()).toBeVisible();
+  await expect(alex.getByText(/No purchase or merchant is collected/)).toBeVisible();
 
   const blakeContext = await browser.newContext();
   const blake = await blakeContext.newPage();
   await signIn(blake, "Blake");
   await blake.goto("/cards");
   await expect(blake.getByRole("heading", { name: "No cards saved yet." })).toBeVisible();
-  await expect(blake.getByText("CAR-44 Synthetic Rewards")).toHaveCount(0);
+  await expect(blake.getByText("The Platinum Card")).toHaveCount(0);
+  await blake.goto("/best-card?category=prepaid_amex_travel_hotels&pointValue=0.01&capStatus=unknown");
+  await expect(blake.getByRole("heading", { level: 2, name: "Alex Platinum" })).toHaveCount(0);
+  await expect(blake.getByText(/Add and catalog-match a supported card/)).toBeVisible();
 
   const exportResponse = await alexContext.request.get("/settings/export");
   expect(exportResponse.status()).toBe(200);
   expect(exportResponse.headers()["content-type"]).toContain("application/json");
   const exportText = await exportResponse.text();
-  expect(exportText).toContain("CAR-44 Synthetic Rewards");
+  expect(exportText).toContain("The Platinum Card");
   for (const prohibited of ["card_number", "last_four", "cvv", "issuer_password", "transaction_id", "merchant", "balance"]) {
     expect(exportText).not.toContain(prohibited);
   }

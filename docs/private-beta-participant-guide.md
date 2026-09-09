@@ -11,7 +11,7 @@ Card Benefits helps you keep a private list of cards, see reviewed benefits for 
 
 The beta is intentionally manual. It does not import purchases and it does not make, redeem, downgrade, close, or otherwise change anything at an issuer.
 
-Unsupported cards can be kept as manual labels, but the app will not invent benefits for them. Hosted Best Card guidance is also unavailable until its catalog and owner evidence is complete.
+Unsupported cards can be kept as manual labels, but the app will not invent benefits for them. Best Card currently compares only reviewed American Express Platinum 5X flight and prepaid Amex Travel hotel rules. It uses a category, point value, and cap status for that page only; it does not collect purchase details and will show no recommendation when evidence is incomplete.
 
 ## Before you join
 
@@ -65,8 +65,9 @@ Try the following without assistance:
 5. Add manual welcome-offer terms and progress if applicable.
 6. Find the next item in Use Soon and review an in-app reminder.
 7. Record annual-review evidence without treating it as issuer action or financial advice.
-8. Download your JSON export.
-9. Explain how you would request deletion.
+8. If you confirmed a supported Platinum product, compare one reviewed category in Best Card and explain why an unknown cap or point value withholds the result.
+9. Download your JSON export.
+10. Explain how you would request deletion.
 
 The operator may ask only whether each task succeeded and what was confusing. Do not send the contents of your portfolio or export.
 

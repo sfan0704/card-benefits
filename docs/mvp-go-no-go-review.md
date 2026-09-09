@@ -1,8 +1,8 @@
-# CAR-18 MVP go/no-go review
+# MVP go/no-go review
 
-- Review date: 2026-08-22
+- Review date: 2026-09-08 (updated for CAR-25)
 - Scope: constrained, manual-first private beta
-- Decision: **conditional go for the manual private beta; no-go for connected discovery and hosted Best Card guidance**
+- Decision: **conditional go for the manual private beta; no-go for connected discovery**
 - Production data used during verification: none created, edited, or deleted
 
 ## Product cut line
@@ -13,7 +13,6 @@ The following are deliberately unavailable:
 
 - provider-assisted card discovery, refresh, reconnect, and disconnect;
 - email, SMS, push, and background external reminder delivery;
-- hosted Best Card recommendations until reviewed earning rules and owner-scoped valuation, eligibility, and cap evidence exist;
 - transactions, merchants, balances, statements, payments, budgets, household sharing, and issuer actions.
 
 The private beta must be described as manual-first and catalog-limited. The reviewed catalog currently supports the U.S. consumer American Express Platinum product; unsupported cards can be inventoried manually but do not receive invented catalog benefits.
@@ -33,7 +32,7 @@ The private beta must be described as manual-first and catalog-limited. The revi
 | Core question: what expires soon | Pass | Owner-scoped Use Soon and in-app reminders prioritize stored benefit, welcome-offer, and annual-review dates without transactions. |
 | Core question: welcome-offer progress | Pass, manual cumulative only | Terms, cumulative total, remaining amount, deadline, correction, completion/cancellation, and export history are tested. No purchase is stored. |
 | Core question: annual-fee review | Pass as decision support | Catalog fee evidence, recurring vs first-year/one-time values, four explicit safety checks, retention evidence, and tracker-only closure/downgrade outcomes are tested. The app never recommends or initiates an issuer action. |
-| Core question: Best Card | No-go in hosted beta | CAR-18 found the hosted page still used local synthetic guidance. It now fails closed with an explicit unavailable state; synthetic guidance remains local-only until real evidence exists. |
+| Core question: Best Card | Pass for the reviewed catalog subset | CAR-25 adds owner-scoped current-card evidence and reviewed American Express Platinum 5X flight and prepaid Amex Travel hotel rules. Valuation and cap status are one-page inputs, no purchase detail is collected, and missing or stale evidence withholds the recommendation. |
 | Reminder delivery | Pass for in-app only | Owner-derived sync, timezone/lead controls, mute, snooze, occurrence dismissal, bounded failure, idempotent retry, RLS, service isolation, export, and explicit external-channel boundary are tested. |
 | Authentication/session/deletion exercise | Pass | The CAR-13 hosted two-user runbook records Google OAuth, concurrent sessions, RLS, export, deletion, Auth-user revocation, stale-session rejection, and cleanup evidence. |
 
@@ -87,14 +86,14 @@ Current branch results:
 - secret-pattern scan: no GitHub, Supabase, payment-provider, JWT, or private-key shaped content found outside ignored dependencies/build output;
 - diff integrity: passed.
 
-CAR-42 production verification immediately before this review showed GitHub CI green, Vercel production green, Supabase through migration `20260822000600`, and the signed-in production card page healthy. The CAR-18 PR must add migration `20260822000700`; production is not deletion-safe for full lifecycle accounts until that migration is present.
+The CAR-18 deletion correction is merged and production includes migration `20260822000700`. CAR-25 remains subject to the ordinary green-PR, production-deployment, migration-presence, and signed-in read-only smoke gates below.
 
 ## Residual risks and launch conditions
 
 ### Conditions for a manual private beta
 
-- Merge the CAR-18 fix and verify migration `20260822000700` in production.
-- Keep provider connection controls and hosted Best Card recommendations disabled.
+- Keep migration `20260822000700` present and use the operator-assisted deletion runbook.
+- Keep provider connection controls disabled and keep Best Card limited to reviewed, current catalog evidence.
 - Tell testers that catalog-backed benefits currently cover only the reviewed supported cohort.
 - Keep deletion operator-assisted and follow the exact Auth-user-first deletion runbook.
 - Use no-cost individual MFA or passkeys wherever the current provider plan includes them. Do not upgrade solely for organization-wide enforcement during the five-person private beta; protect any provider without no-cost MFA using a unique password, provider security alerts, and active-session review.
@@ -103,10 +102,10 @@ CAR-42 production verification immediately before this review showed GitHub CI g
 ### Explicit no-go decisions
 
 - **Connected discovery:** no-go until one provider passes CAR-6/CAR-7/CAR-20/21/22 and disconnect/revocation is executable.
-- **Hosted Best Card recommendation:** no-go until real catalog earning rules and owner inputs replace local examples.
+- **Hosted Best Card recommendation:** go only for reviewed American Express Platinum 5X flight and prepaid Amex Travel hotel evidence, with owner-derived cards and ephemeral valuation/cap inputs. Unsupported categories and incomplete evidence remain no-go.
 - **External reminders:** no-go until privacy, retention, region, cost, payload, reliability, and deletion reviews pass.
 - **General/public launch:** no-go; this review covers a constrained private beta, not external penetration testing, legal certification, or public scale.
 
 ## Recommendation
 
-Proceed with a small manual-first private beta. The CAR-18 deletion fix is deployed, and the operator accepted a lightweight MVP posture on August 25, 2026: paid upgrades, a formal support system, and separate participant acknowledgements are not launch gates. Adding an invited Google account to the private OAuth tester allowlist remains a just-in-time sign-in step. This cut is honest about its limited catalog and makes unsupported guidance unavailable rather than guessing. Do not describe it as issuer-connected or as capable of Best Card recommendations yet.
+Proceed with a small manual-first private beta. The CAR-18 deletion fix is deployed, and the operator accepted a lightweight MVP posture on August 25, 2026: paid upgrades, a formal support system, and separate participant acknowledgements are not launch gates. Adding an invited Google account to the private OAuth tester allowlist remains a just-in-time sign-in step. This cut is honest about its limited catalog and makes unsupported guidance unavailable rather than guessing. Describe Best Card only as catalog-only guidance for its reviewed categories, never as issuer-connected, purchase-aware, or guaranteed merchant coding.

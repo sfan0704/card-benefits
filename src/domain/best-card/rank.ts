@@ -25,6 +25,8 @@ export interface BestCardRule {
   catalogStatus: CatalogRuleStatus;
   restrictionNote?: string;
   sourceVerifiedOn: string;
+  sourceTitle?: string;
+  sourceUrl?: string;
 }
 
 export type MissingBestCardFact = "reward_valuation" | "eligibility" | "cap_status" | "catalog_terms";
