@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
   AuthBoundaryError,
+  beginDisposableTestSession,
   beginGoogleOAuth,
   completeOAuthCallback,
   ensureApplicationUser,
@@ -24,15 +25,31 @@ interface FakeOptions {
   ownerId?: string | null;
   signOutError?: Error | null;
   userError?: Error | null;
+  passwordSignInError?: Error | null;
+  signUpError?: Error | null;
 }
 
 function fakeClient(options: FakeOptions = {}) {
-  const calls: { callbackUrl?: string; code?: string; signOutScope?: string } = {};
+  const calls: { callbackUrl?: string; code?: string; signOutScope?: string; signInEmail?: string; signUpEmail?: string } = {};
   const client = {
     auth: {
       async signInWithOAuth(input: { options: { redirectTo: string } }) {
         calls.callbackUrl = input.options.redirectTo;
         return { data: { url: options.oauthUrl ?? "https://example-project.supabase.co/auth/v1/authorize" }, error: null };
+      },
+      async signInWithPassword(input: { email: string }) {
+        calls.signInEmail = input.email;
+        return {
+          data: options.passwordSignInError ? { session: null, user: null } : { session: {}, user: { id: SUBJECT_A } },
+          error: options.passwordSignInError ?? null,
+        };
+      },
+      async signUp(input: { email: string }) {
+        calls.signUpEmail = input.email;
+        return {
+          data: options.signUpError ? { session: null, user: null } : { session: {}, user: { id: SUBJECT_A } },
+          error: options.signUpError ?? null,
+        };
       },
       async exchangeCodeForSession(code: string) {
         calls.code = code;
@@ -99,6 +116,17 @@ describe("Supabase Auth server adapter", () => {
       authenticationMethod: "supabase_auth",
     });
     assert.equal(calls.code, "synthetic-code");
+  });
+
+  it("uses password auth only for a caller-gated disposable test session", async () => {
+    const existing = fakeClient();
+    assert.equal((await beginDisposableTestSession(existing.client, "alex@example.com", "synthetic-password")).subject, SUBJECT_A);
+    assert.equal(existing.calls.signInEmail, "alex@example.com");
+    assert.equal(existing.calls.signUpEmail, undefined);
+
+    const newUser = fakeClient({ passwordSignInError: new Error("not found") });
+    assert.equal((await beginDisposableTestSession(newUser.client, "blake@example.com", "synthetic-password")).subject, SUBJECT_A);
+    assert.equal(newUser.calls.signUpEmail, "blake@example.com");
   });
 
   it("fails callback and claim errors with sanitized codes", async () => {

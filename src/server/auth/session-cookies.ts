@@ -18,7 +18,7 @@ export function hardenAuthCookieOptions(
   return {
     ...safeOptions,
     httpOnly: true,
-    secure: true,
+    secure: appEnvironment !== "integration",
     sameSite: "lax",
     path: "/",
   };

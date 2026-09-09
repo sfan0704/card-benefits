@@ -20,12 +20,29 @@ describe("hosted authentication configuration", () => {
     });
   });
 
-  it("fails closed outside explicit preview or production", () => {
+  it("fails closed outside explicit integration, preview, or production", () => {
     assert.throws(
       () => parseHostedAuthConfig({ ...validEnvironment, APP_ENV: "local" }),
-      /APP_ENV=preview or APP_ENV=production/,
+      /APP_ENV=integration, preview, or production/,
     );
     assert.throws(() => parseHostedAuthConfig({ ...validEnvironment, APP_ENV: undefined }), /APP_ENV/);
+  });
+
+  it("allows integration auth only on explicitly enabled loopback development origins", () => {
+    const integration = {
+      APP_ENV: "integration",
+      APP_ORIGIN: "http://127.0.0.1:3101",
+      SUPABASE_URL: "http://127.0.0.1:54321",
+      SUPABASE_PUBLISHABLE_KEY: "eyJlocalAnonKey",
+      ALLOW_LOCAL_FULL_STACK_AUTH: "true",
+      NODE_ENV: "development",
+    } as const;
+    assert.equal(parseHostedAuthConfig(integration).appEnvironment, "integration");
+    assert.throws(() => parseHostedAuthConfig({ ...integration, ALLOW_LOCAL_FULL_STACK_AUTH: undefined }), /explicit local/);
+    assert.throws(() => parseHostedAuthConfig({ ...integration, VERCEL: "1" }), /explicit local/);
+    assert.throws(() => parseHostedAuthConfig({ ...integration, NODE_ENV: "production" }), /explicit local/);
+    assert.throws(() => parseHostedAuthConfig({ ...integration, APP_ORIGIN: "http://example.test" }), /HTTPS/);
+    assert.throws(() => parseHostedAuthConfig({ ...integration, SUPABASE_URL: "http://example.test" }), /HTTPS/);
   });
 
   it("rejects insecure, path-bearing, or credential-bearing origins", () => {

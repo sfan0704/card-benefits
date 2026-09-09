@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { startGoogleSignIn } from "../../../server/auth/actions.ts";
+import { startDisposableTestSignIn, startGoogleSignIn } from "../../../server/auth/actions.ts";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -32,9 +32,19 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
           Sign in to keep your cards, benefit usage, reminders, and annual reviews private to your account.
         </p>
         {message ? <p className="auth-message" role="status">{message}</p> : null}
-        <form action={startGoogleSignIn}>
-          <button className="button button-primary auth-button" type="submit">Continue with Google</button>
-        </form>
+        {process.env.APP_ENV === "integration" ? (
+          <div>
+            <p className="auth-message">Disposable local test environment</p>
+            <form action={startDisposableTestSignIn}>
+              <button className="button button-primary auth-button" name="persona" value="alex" type="submit">Test as Alex</button>
+              <button className="button button-secondary auth-button" name="persona" value="blake" type="submit">Test as Blake</button>
+            </form>
+          </div>
+        ) : (
+          <form action={startGoogleSignIn}>
+            <button className="button button-primary auth-button" type="submit">Continue with Google</button>
+          </form>
+        )}
         <div className="boundary-banner auth-boundary">
           <span className="boundary-icon" aria-hidden="true">i</span>
           <div>

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { projectSupabaseSessionClaims, type SessionIdentity } from "./session-boundary.ts";
+import { projectSupabaseSessionClaims, type RuntimeEnvironment, type SessionIdentity } from "./session-boundary.ts";
 
 export type AuthBoundaryErrorCode =
   | "AUTH_START_FAILED"
@@ -47,13 +47,19 @@ export async function beginGoogleOAuth(
   return providerRedirect.toString();
 }
 
-export async function readVerifiedSupabaseIdentity(client: SupabaseClient): Promise<SessionIdentity> {
+export async function readVerifiedSupabaseIdentity(
+  client: SupabaseClient,
+  environment: RuntimeEnvironment = process.env,
+): Promise<SessionIdentity> {
   const { data, error } = await client.auth.getClaims();
   if (error || !data?.claims) throw new AuthBoundaryError("SESSION_INVALID");
 
   let identity: SessionIdentity;
   try {
-    identity = projectSupabaseSessionClaims({ iss: data.claims.iss, sub: data.claims.sub });
+    identity = projectSupabaseSessionClaims(
+      { iss: data.claims.iss, sub: data.claims.sub },
+      environment.APP_ENV === "integration",
+    );
   } catch {
     throw new AuthBoundaryError("SESSION_INVALID");
   }
@@ -70,6 +76,21 @@ export async function completeOAuthCallback(client: SupabaseClient, code: string
   if (!code.trim()) throw new AuthBoundaryError("CALLBACK_EXCHANGE_FAILED");
   const { error } = await client.auth.exchangeCodeForSession(code);
   if (error) throw new AuthBoundaryError("CALLBACK_EXCHANGE_FAILED");
+  return readVerifiedSupabaseIdentity(client);
+}
+
+export async function beginDisposableTestSession(
+  client: SupabaseClient,
+  email: string,
+  password: string,
+): Promise<SessionIdentity> {
+  const signIn = await client.auth.signInWithPassword({ email, password });
+  if (signIn.error) {
+    const signUp = await client.auth.signUp({ email, password });
+    if (signUp.error || !signUp.data.session) throw new AuthBoundaryError("AUTH_START_FAILED");
+  } else if (!signIn.data.session) {
+    throw new AuthBoundaryError("AUTH_START_FAILED");
+  }
   return readVerifiedSupabaseIdentity(client);
 }
 
