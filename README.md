@@ -30,6 +30,7 @@ The private beta uses manual card entry and a versioned catalog while users trac
 - [CAR-6 connected-card feasibility spike](docs/spikes/CAR-6-connected-card-discovery.md)
 - [CAR-20 Akoya validation and no-go decision](docs/spikes/CAR-20-akoya-sandbox-validation.md)
 - [CAR-21 Plaid validation and no-go decision](docs/spikes/CAR-21-plaid-trial-validation.md)
+- [CAR-22 MX validation and no-go decision](docs/spikes/CAR-22-mx-transaction-free-validation.md)
 - [CAR-23 benefit-utilization automation spike](docs/spikes/CAR-23-benefit-utilization-automation.md)
 - [Reviewed catalog publication runbook](docs/runbooks/catalog-publication.md)
 - [MVP go/no-go review](docs/mvp-go-no-go-review.md)

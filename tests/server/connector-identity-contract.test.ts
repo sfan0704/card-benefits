@@ -41,6 +41,13 @@ describe("connector identity-only contract", () => {
       "limit",
       "iso_currency_code",
       "unofficial_currency_code",
+      "account_number_display",
+      "account_number",
+      "available_balance",
+      "available_credit",
+      "credit_limit",
+      "current_reward_level",
+      "credit_card_product_guid",
     ]) {
       assert.throws(
         () => validateCardIdentityObservation({ ...validObservation, [prohibitedField]: "prohibited" }),
@@ -58,10 +65,10 @@ describe("connector identity-only contract", () => {
     assert.throws(() => validateCardIdentityObservation(incomplete), /missing required fields: accountReference/);
   });
 
-  it("rejects providers that have not passed the connector review gate", () => {
+  it("rejects providers outside the reviewed candidate set", () => {
     assert.throws(
       () => validateCardIdentityObservation({ ...validObservation, provider: "screen_scraper" }),
-      /not an approved connector provider/,
+      /not a reviewed connector candidate/,
     );
   });
 
