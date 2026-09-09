@@ -1,6 +1,6 @@
 # CAR-6: privacy-minimal connected-card discovery
 
-- Status: public-document phase complete; provider-access validation pending
+- Status: complete — no provider approved; manual-only MVP
 - Research date: 2026-08-02
 - Linear parent: [CAR-6](https://linear.app/card-benefits/issue/CAR-6/validate-privacy-minimal-connected-card-discovery)
 
@@ -8,9 +8,9 @@
 
 ## Decision summary
 
-Use **Akoya Account Information as the provisional first provider to validate**, not as an approved connector. It is the only evaluated product with a documented, standalone account-information endpoint that does not require a Balances or Transactions product call. Its schema can still include a display number, so the subsequent CAR-7 strict non-receipt decision disqualifies it unless hands-on and contractual validation proves prohibited fields can be omitted before the application trust boundary.
+Select **no connected-card provider for the MVP**. Akoya, Plaid, and MX each fail the CAR-7 strict non-receipt gate under their current public API contracts. Manual card entry is the only approved path.
 
-Do not make a final provider selection yet. Public documentation cannot prove issuer-by-issuer credit-card coverage, exact product-name quality, identifier behavior after a full reconnect, contract pricing, or production approval. Those tests are tracked in:
+The provider-specific decisions are recorded in:
 
 - [CAR-20: Akoya sandbox and issuer coverage](https://linear.app/card-benefits/issue/CAR-20/run-akoya-account-information-sandbox-and-issuer-coverage-validation)
 - [CAR-21: Plaid trial validation](https://linear.app/card-benefits/issue/CAR-21/run-plaid-credit-card-discovery-trial-validation)
@@ -18,13 +18,13 @@ Do not make a final provider selection yet. Public documentation cannot prove is
 
 [CAR-23: automatic benefit-utilization data feasibility](CAR-23-benefit-utilization-automation.md) separately evaluates whether a future opt-in feature could obtain or infer per-benefit used and remaining amounts. It does not expand CAR-6's transaction-free card-discovery scope.
 
-Manual card entry remains a first-class path regardless of the final provider choice.
+Reconsider a provider only after it documents a technically enforced, identity-only response that omits masked account numbers, balances, transactions, and all other prohibited fields before they reach Card Benefits.
 
 ## 2026-09-08 validation update
 
 [CAR-20](CAR-20-akoya-sandbox-validation.md) stopped Akoya before credentialed sandbox testing. Akoya's current official Account Information v3 contract explicitly includes a masked account number and documents no response-field suppression control. Under CAR-7's strict non-receipt boundary, Akoya is a no-go unless it can provide a contractual and technically enforceable way to omit prohibited fields before they reach Card Benefits.
 
-Manual card entry therefore remains the only approved MVP path. [CAR-21](CAR-21-plaid-trial-validation.md) also stopped Plaid before credentialed testing because every documented credit-card path returns masked digits and balances, and either Liabilities or Transactions supplies broader financial data. MX remains unapproved pending its independent CAR-22 preflight gate.
+Manual card entry therefore remains the only approved MVP path. [CAR-21](CAR-21-plaid-trial-validation.md) also stopped Plaid before credentialed testing because every documented credit-card path returns masked digits and balances, and either Liabilities or Transactions supplies broader financial data. [CAR-22](CAR-22-mx-transaction-free-validation.md) stopped MX because its current account response includes a masked display number and its exact-product Rewards path collects broader account, reward, and transaction data.
 
 ## Product constraints
 
@@ -45,16 +45,16 @@ CAR-7 subsequently resolved the policy distinction in favor of strict non-receip
 
 | Criterion | Akoya Account Information | Plaid | MX Platform API / Rewards |
 | --- | --- | --- | --- |
-| Metadata-only connection product | Yes. Account Information is documented as a standalone product and endpoint. | No. Link requires at least one supported product; there is no account-identification-only product. | Partially. Aggregation can suppress transactions, but the exact fields returned still require validation. |
+| Metadata-only connection product | Yes. Account Information is documented as a standalone product and endpoint, but includes a masked display number. | No. Link requires at least one supported product; there is no account-identification-only product. | No compliant path. Transaction collection can be suppressed, but the current account response still includes a masked display number. |
 | Credit-card identity fields | Opaque account ID, account type, display number, description, nickname, marketed product name, status, and line of business are documented. | Account ID, mask, name, official name, type, and subtype are documented. | Account/member GUIDs, display number, type/subtype, name, nickname, and institution/member metadata are documented in the current account response. |
-| Balances received | Not required when only `/accounts-info` is called, although the schema can include other fields that must be discarded. | `/accounts/get` always includes a balances object with cached balance values or nulls. | Older and product-specific account schemas contain extensive balance and credit fields; current-version behavior must be captured. |
+| Balances received | Not required when only `/accounts-info` is called, although the schema can include other fields that must be discarded. | `/accounts/get` always includes a balances object with cached balance values or nulls. | The narrow Platform API 2026 account resource omits balances but includes a prohibited display number; older and Rewards schemas include extensive balance and credit fields. |
 | Transactions received | No separate Transactions call is required. | A credit-compatible Link product is still required. Transactions is the broadest documented option and pre-fetches transaction data, so it is not acceptable for this MVP. | `include_transactions=false` is documented, but Rewards examples and reward mode include account and transaction data. |
 | Exact product mapping | `productName` is explicitly described as the marketed product name, making this the strongest public fit. | `official_name` may help, but product-name accuracy is not guaranteed and institution coverage varies by initialized product. | `credit_card_product_guid` could be highly useful, but the Rewards path is beta and carries substantial additional data. |
 | Identifier stability | `accountId` is described as a long-term persistent identity owned by the institution. Reconnect behavior still needs testing. | `account_id` can change when Plaid cannot reconcile the account or after an Item is removed and recreated. | GUIDs are defined by MX, but public docs do not establish stability across deletion and reconnection. |
 | Closed accounts | Account status includes open, closed, pending, delinquent, and paid states. Provider behavior must be tested. | Only active accounts are returned; disappearance can indicate closure. | Older schemas include `is_closed`; current production behavior requires validation. |
 | Consent and reconnect | OAuth/OIDC tokens; refresh-token expiration is provider-specific. Consent-update and consent-revocation webhooks are documented. | OAuth/update mode, `consent_expiration_time`, pending-disconnect events, and Item removal are documented. Several major institutions require periodic consent refresh. | Connect supports OAuth and credential-based institutions. Connection-status webhooks exist; consent behavior depends on product and connection method. |
 | Production access and price | Free self-service sandbox. Standard is positioned below 10,000 monthly connections; no public dollar amount and setup fees may apply. | Sandbox and trial options exist. Exact pricing is shown during production application or through sales, not in public API docs. | Development access and product enablement are required. Public pages direct prospects to sales; no usable public price list was found. |
-| Provisional disposition | **First validation candidate; not approved while display-number receipt remains possible** | **Disqualified unless prohibited fields can be omitted before the application boundary** | **Exploratory; disqualified unless prohibited fields can be omitted before the application boundary** |
+| Final MVP disposition | **No-go** | **No-go** | **No-go** |
 
 ## Provider findings
 
@@ -97,7 +97,7 @@ The main mismatch is product initialization. Plaid Link requires at least one pr
 
 Plaid's account identity also has lifecycle limits. `account_id` can change if Plaid cannot reconcile an account and normally changes if an Item is removed and later recreated. Closed accounts are not returned. The application would need a reconciliation strategy based on institution, current account ID, names, and user confirmation rather than treating the ID as permanent.
 
-Plaid has useful operational support: OAuth consent expiration, update mode, pending-disconnect and new-account webhooks, access-token rotation, and Item removal. These features make Plaid a credible fallback if Akoya coverage fails, but only after CAR-21 proves a non-Transactions configuration and the privacy contract explicitly accepts transient cached balance fields.
+Plaid has useful operational support: OAuth consent expiration, update mode, pending-disconnect and new-account webhooks, access-token rotation, and Item removal. Those capabilities do not cure its data-contract mismatch. CAR-21 confirmed that the current privacy contract does not accept even transient cached balances or masked digits at the application boundary.
 
 ### MX
 
@@ -108,11 +108,11 @@ MX offers two potentially valuable capabilities:
 
 The Rewards advantage comes with a large privacy cost. MX's own Rewards guide describes a workflow that collects account and up to 90 days of transaction data, and its reward mode gathers rewards plus associated account and transaction data. Rewards is enabled separately and its account extensions require a beta media type.
 
-The Platform API 2026 account example is narrower than older account schemas, but older and product-specific responses include account numbers, balances, available credit, limits, payment dates, and other fields Card Benefits must not retain. CAR-22 must capture the actual current payload produced with transaction aggregation disabled.
+The Platform API 2026 account response is narrower than older account schemas, but it still includes `account_number_display`, described as a masked or partial account number. Older and product-specific responses also include balances, available credit, limits, payment dates, and other prohibited fields. No documented response projection removes them before the application boundary.
 
 MX supports connection-status and aggregation webhooks and represents users, members, institutions, and accounts with GUIDs. Its institution API also warns that one real-world bank may have multiple institution objects, including separate credit-card divisions. Public documentation does not establish issuer-specific product coverage or GUID stability after deletion and reconnect.
 
-MX remains worth testing because product-level card mapping could reduce catalog-matching errors. It should not be the MVP default unless that mapping is available without reward-mode transaction collection and without storing broader account data.
+MX product-level mapping could reduce catalog-matching errors, but its published Rewards workflow collects broader account, rewards, and transaction data. It is not approved unless MX later supplies a technically enforced identity-only projection.
 
 ## Public issuer evidence
 
@@ -128,11 +128,11 @@ Public evidence is intentionally distinguished from a successful representative-
 | Wells Fargo | Provider/product availability must be queried in the Hub. | Documented OAuth institution. | Authenticated institution and account testing required. |
 | U.S. Bank | Provider/product availability must be queried in the Hub. | Documented OAuth institution. | Authenticated institution and account testing required. |
 
-This table is not enough to close CAR-6. It establishes where a connection is documented and where provider credentials are necessary for verification.
+This table records public coverage evidence, but issuer testing is unnecessary while every candidate fails the provider-level data contract first.
 
 ## Proposed normalized boundary
 
-Provider adapters may receive broader payloads, but the application boundary should emit only this conceptual record:
+A provider-managed or separately approved infrastructure boundary would have to emit only this conceptual record, without broader payloads reaching Card Benefits:
 
 ```text
 ConnectorCardObservation
@@ -199,16 +199,13 @@ Real payloads, credentials, tokens, account identifiers, and screenshots contain
 
 ## Exit criteria
 
-CAR-6 can move to Done only when:
+CAR-6 is complete with a no-provider MVP decision. Reopen connected-card discovery only when a candidate can first prove:
 
-- Amex, Chase, and Citi each have a documented and successfully tested credit-card connection path.
-- The selected path does not require Transactions and does not expose issuer credentials to Card Benefits.
-- All received fields are cataloged and the persistence allowlist is approved under CAR-7.
-- Exact product mapping and reconnect stability are measured rather than assumed.
-- Pricing and production onboarding are recorded from an actual provider quote or dashboard.
-- The provider choice or no-provider decision is updated in this document.
-
-Until then, the decision remains **provisional Akoya-first with manual entry**.
+- the response omits every prohibited field before reaching Card Benefits;
+- the path does not initialize Transactions, Rewards activity, liabilities, or payment-account products;
+- Amex, Chase, and Citi credit-card coverage can be tested safely;
+- exact product mapping and reconnect stability can be measured; and
+- production onboarding and pricing justify replacing manual entry.
 
 ## Primary sources
 

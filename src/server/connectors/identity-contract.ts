@@ -1,7 +1,7 @@
-export type ApprovedConnectorProvider = "akoya" | "plaid" | "mx";
+export type ConnectorCandidate = "akoya" | "plaid" | "mx";
 
 export interface CardIdentityObservation {
-  provider: ApprovedConnectorProvider;
+  provider: ConnectorCandidate;
   institutionId: string;
   institutionName: string;
   connectionReference: string;
@@ -15,7 +15,7 @@ export interface CardIdentityObservation {
 }
 
 export interface ConnectorSecretReference {
-  provider: ApprovedConnectorProvider;
+  provider: ConnectorCandidate;
   connectionReference: string;
   vaultSecretId: string;
   rotatedAt: string;
@@ -23,7 +23,7 @@ export interface ConnectorSecretReference {
 
 type JsonRecord = Record<string, unknown>;
 
-const PROVIDERS: readonly ApprovedConnectorProvider[] = ["akoya", "plaid", "mx"];
+const PROVIDERS: readonly ConnectorCandidate[] = ["akoya", "plaid", "mx"];
 const OBSERVATION_KEYS = [
   "provider",
   "institutionId",
@@ -67,11 +67,11 @@ function instant(value: unknown, path: string): string {
   return result;
 }
 
-function provider(value: unknown, path: string): ApprovedConnectorProvider {
-  if (typeof value !== "string" || !PROVIDERS.includes(value as ApprovedConnectorProvider)) {
-    throw new Error(`${path} is not an approved connector provider`);
+function provider(value: unknown, path: string): ConnectorCandidate {
+  if (typeof value !== "string" || !PROVIDERS.includes(value as ConnectorCandidate)) {
+    throw new Error(`${path} is not a reviewed connector candidate`);
   }
-  return value as ApprovedConnectorProvider;
+  return value as ConnectorCandidate;
 }
 
 export function validateCardIdentityObservation(value: unknown): CardIdentityObservation {
