@@ -152,8 +152,8 @@ begin
   begin
     perform app.correct_current_user_welcome_offer_terms(
       current_setting('test.car37_offer_id')::uuid,
-      '2026-09-01',
-      '2026-11-15',
+      current_date + 1,
+      current_date + 30,
       4000,
       90000,
       'miles',
