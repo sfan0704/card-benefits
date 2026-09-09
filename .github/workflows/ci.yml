@@ -73,3 +73,40 @@ jobs:
             test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  full-stack-browser:
+    name: Authenticated full-stack browser journey
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0
+      - run: supabase start
+      - name: Run authenticated full-stack journey
+        shell: bash
+        run: |
+          eval "$(supabase status -o env)"
+          export APP_ENV=integration
+          export APP_ORIGIN=http://127.0.0.1:3101
+          export SUPABASE_URL="$API_URL"
+          export SUPABASE_PUBLISHABLE_KEY="$ANON_KEY"
+          export ALLOW_LOCAL_FULL_STACK_AUTH=true
+          export FULL_STACK_TEST_PASSWORD=car-benefits-disposable-test-only
+          npm run test:e2e:full-stack
+      - name: Upload full-stack failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-full-stack-report
+          path: |
+            playwright-full-stack-report/
+            test-results/full-stack/
+          if-no-files-found: ignore
+          retention-days: 7

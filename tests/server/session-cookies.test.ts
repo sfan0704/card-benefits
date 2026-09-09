@@ -31,6 +31,13 @@ describe("server-only session cookie policy", () => {
     assert.equal("domain" in options, false);
   });
 
+  it("uses an HttpOnly non-Secure cookie only for the loopback integration runtime", () => {
+    const options = hardenAuthCookieOptions({}, "integration");
+    assert.equal(options.httpOnly, true);
+    assert.equal(options.secure, false);
+    assert.equal(options.sameSite, "lax");
+  });
+
   it("applies private no-store headers and preserves stricter refresh headers", () => {
     const headers = new Headers();
     applyNoStoreHeaders(headers, { "Cache-Control": "private, no-store, max-age=0", "X-Test": "set" });

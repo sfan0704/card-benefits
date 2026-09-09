@@ -211,6 +211,8 @@ Initial user provisioning is an idempotent, narrowly scoped server operation aft
 
 A synthetic local-auth adapter may exist for automated/local development only. It must require an explicit local flag, refuse to start when Vercel or a production environment is detected, use fixed synthetic identities, and be impossible to select through a browser request. Preview and production always use Supabase Auth.
 
+Full-stack browser tests use a separate disposable integration runtime backed by the local Supabase stack. Its two allowlisted synthetic personas may be selected on the local sign-in page so Playwright can exercise the real Auth, server-action, Data API, RLS, and Postgres path. This runtime accepts only loopback HTTP origins, requires an explicit opt-in and local test password, uses a non-`Secure` cookie only because loopback has no TLS, and refuses Vercel or a production Node runtime. The local Supabase database and Auth users are destroyed with the test environment. The integration controls never enable password sign-in in preview or production, where Google remains the only provider.
+
 ### Session and CSRF behavior
 
 - State-changing operations use same-origin server actions or route handlers.

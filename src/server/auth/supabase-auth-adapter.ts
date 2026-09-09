@@ -73,6 +73,21 @@ export async function completeOAuthCallback(client: SupabaseClient, code: string
   return readVerifiedSupabaseIdentity(client);
 }
 
+export async function beginDisposableTestSession(
+  client: SupabaseClient,
+  email: string,
+  password: string,
+): Promise<SessionIdentity> {
+  const signIn = await client.auth.signInWithPassword({ email, password });
+  if (signIn.error) {
+    const signUp = await client.auth.signUp({ email, password });
+    if (signUp.error || !signUp.data.session) throw new AuthBoundaryError("AUTH_START_FAILED");
+  } else if (!signIn.data.session) {
+    throw new AuthBoundaryError("AUTH_START_FAILED");
+  }
+  return readVerifiedSupabaseIdentity(client);
+}
+
 export async function ensureApplicationUser(client: SupabaseClient): Promise<string> {
   const { data, error } = await client.schema("app").rpc("ensure_current_user");
   if (isInactiveApplicationUserError(error)) throw new AuthBoundaryError("SESSION_INVALID");
