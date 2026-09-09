@@ -36,6 +36,11 @@ describe("connector identity-only contract", () => {
       "accountNumberDisplay",
       "currentBalance",
       "creditLine",
+      "available",
+      "current",
+      "limit",
+      "iso_currency_code",
+      "unofficial_currency_code",
     ]) {
       assert.throws(
         () => validateCardIdentityObservation({ ...validObservation, [prohibitedField]: "prohibited" }),

@@ -24,7 +24,7 @@ Manual card entry remains a first-class path regardless of the final provider ch
 
 [CAR-20](CAR-20-akoya-sandbox-validation.md) stopped Akoya before credentialed sandbox testing. Akoya's current official Account Information v3 contract explicitly includes a masked account number and documents no response-field suppression control. Under CAR-7's strict non-receipt boundary, Akoya is a no-go unless it can provide a contractual and technically enforceable way to omit prohibited fields before they reach Card Benefits.
 
-Manual card entry therefore remains the only approved MVP path. Plaid and MX remain unapproved pending their independent CAR-21 and CAR-22 preflight gates.
+Manual card entry therefore remains the only approved MVP path. [CAR-21](CAR-21-plaid-trial-validation.md) also stopped Plaid before credentialed testing because every documented credit-card path returns masked digits and balances, and either Liabilities or Transactions supplies broader financial data. MX remains unapproved pending its independent CAR-22 preflight gate.
 
 ## Product constraints
 
