@@ -39,7 +39,7 @@ export async function startDisposableTestSignIn(formData: FormData): Promise<nev
 
   try {
     const client = await createSupabaseServerClient(process.env);
-    await beginDisposableTestSession(client, `${persona}@card-benefits.test`, password);
+    await beginDisposableTestSession(client, `${persona}@example.com`, password);
     await ensureApplicationUser(client);
   } catch {
     redirect("/sign-in?error=unavailable");

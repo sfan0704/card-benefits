@@ -49,7 +49,10 @@ export interface SupabaseSessionClaims {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export function projectSupabaseSessionClaims(claims: SupabaseSessionClaims): SessionIdentity {
+export function projectSupabaseSessionClaims(
+  claims: SupabaseSessionClaims,
+  allowLoopbackHttp = false,
+): SessionIdentity {
   if (!claims.iss.trim() || !claims.sub.trim()) throw new Error("Authenticated session is missing issuer or subject");
   let issuer: URL;
   try {
@@ -57,7 +60,10 @@ export function projectSupabaseSessionClaims(claims: SupabaseSessionClaims): Ses
   } catch {
     throw new Error("Authenticated session issuer must be an absolute URL");
   }
-  if (issuer.protocol !== "https:") throw new Error("Authenticated session issuer must use HTTPS");
+  const loopbackHttp = allowLoopbackHttp
+    && issuer.protocol === "http:"
+    && (issuer.hostname === "127.0.0.1" || issuer.hostname === "localhost");
+  if (issuer.protocol !== "https:" && !loopbackHttp) throw new Error("Authenticated session issuer must use HTTPS");
   if (!UUID_PATTERN.test(claims.sub)) throw new Error("Supabase session subject must be a UUID");
 
   return {

@@ -87,4 +87,20 @@ describe("server session boundary", () => {
       /subject must be a UUID/,
     );
   });
+
+  it("accepts an HTTP issuer only when explicitly limited to loopback integration", () => {
+    const subject = "10000000-0000-4000-8000-000000000001";
+    assert.equal(
+      projectSupabaseSessionClaims({ iss: "http://127.0.0.1:54321/auth/v1", sub: subject }, true).subject,
+      subject,
+    );
+    assert.throws(
+      () => projectSupabaseSessionClaims({ iss: "http://127.0.0.1:54321/auth/v1", sub: subject }),
+      /must use HTTPS/,
+    );
+    assert.throws(
+      () => projectSupabaseSessionClaims({ iss: "http://attacker.example/auth/v1", sub: subject }, true),
+      /must use HTTPS/,
+    );
+  });
 });

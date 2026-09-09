@@ -120,13 +120,13 @@ describe("Supabase Auth server adapter", () => {
 
   it("uses password auth only for a caller-gated disposable test session", async () => {
     const existing = fakeClient();
-    assert.equal((await beginDisposableTestSession(existing.client, "alex@card-benefits.test", "synthetic-password")).subject, SUBJECT_A);
-    assert.equal(existing.calls.signInEmail, "alex@card-benefits.test");
+    assert.equal((await beginDisposableTestSession(existing.client, "alex@example.com", "synthetic-password")).subject, SUBJECT_A);
+    assert.equal(existing.calls.signInEmail, "alex@example.com");
     assert.equal(existing.calls.signUpEmail, undefined);
 
     const newUser = fakeClient({ passwordSignInError: new Error("not found") });
-    assert.equal((await beginDisposableTestSession(newUser.client, "blake@card-benefits.test", "synthetic-password")).subject, SUBJECT_A);
-    assert.equal(newUser.calls.signUpEmail, "blake@card-benefits.test");
+    assert.equal((await beginDisposableTestSession(newUser.client, "blake@example.com", "synthetic-password")).subject, SUBJECT_A);
+    assert.equal(newUser.calls.signUpEmail, "blake@example.com");
   });
 
   it("fails callback and claim errors with sanitized codes", async () => {
