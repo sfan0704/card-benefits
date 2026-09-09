@@ -1,5 +1,7 @@
 \set ON_ERROR_STOP on
 
+set timezone = 'UTC';
+
 insert into app_private.users (id)
 values
   ('e9000000-0000-0000-0000-000000000001'),
