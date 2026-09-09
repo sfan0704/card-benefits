@@ -26,7 +26,17 @@ describe("connector identity-only contract", () => {
   });
 
   it("rejects balances, transactions, payments, rewards activity, and masked card digits", () => {
-    for (const prohibitedField of ["balances", "transactions", "payments", "rewardsActivity", "mask", "lastFour"]) {
+    for (const prohibitedField of [
+      "balances",
+      "transactions",
+      "payments",
+      "rewardsActivity",
+      "mask",
+      "lastFour",
+      "accountNumberDisplay",
+      "currentBalance",
+      "creditLine",
+    ]) {
       assert.throws(
         () => validateCardIdentityObservation({ ...validObservation, [prohibitedField]: "prohibited" }),
         new RegExp(`prohibited or unknown fields: ${prohibitedField}`),
