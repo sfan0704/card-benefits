@@ -209,6 +209,15 @@ h1, h2, h3, p { margin-top: 0; }
 .guidance-result aside span { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 8px; border-radius: 50%; background: var(--gold); font-weight: 900; }
 .guidance-logic { background: #f9f7ee; }
 .guidance-logic ol { margin: 23px 0 0; padding-left: 19px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.best-card-query { display: grid; align-content: start; gap: 14px; }
+.best-card-query label { display: grid; gap: 6px; color: #425149; font-size: 11px; font-weight: 800; }
+.best-card-query input, .best-card-query select { width: 100%; min-height: 42px; padding: 0 10px; border: 1px solid #b8c2ba; border-radius: 9px; background: white; color: var(--ink); }
+.best-card-query input:focus, .best-card-query select:focus { border-color: #147a61; outline: 3px solid rgba(20, 122, 97, .18); }
+.best-card-query .button { justify-self: start; }
+.best-card-query .field-help, .guidance-logic .field-help { margin: 4px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.best-card-candidates .portfolio-card { min-height: 0; }
+.best-card-candidates .portfolio-card > p { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.best-card-candidates .text-link { font-size: 11px; }
 
 .reminder-list { display: grid; gap: 10px; }
 .reminder-list article { display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(190px, 260px); gap: 18px; align-items: start; padding: 18px; border: 1px solid var(--line); border-radius: 15px; background: var(--paper); }

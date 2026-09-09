@@ -49,7 +49,7 @@ An individual who holds several rewards cards, frequently opens cards for welcom
 ### Action-oriented experience
 
 - A Use Soon dashboard prioritizes expiring benefits, missing enrollments, welcome-offer deadlines, and annual-fee decisions.
-- Best Card guidance is withheld in the hosted beta until reviewed earning rules and owner-scoped valuation, eligibility, and cap inputs are implemented. The local sample demonstrates the intended transaction-free calculation only.
+- Best Card guidance compares only active cards in the signed-in user's portfolio against reviewed catalog earning rules. The first hosted cut covers eligible flights and prepaid Amex Travel hotels for the reviewed U.S. consumer American Express Platinum product. The user supplies an ephemeral point valuation and cap status; the app stores no merchant, amount, receipt, purchase, or transaction and withholds the recommendation whenever required evidence is missing.
 - Reminders are explainable, configurable, and dismissible.
 
 ## Explicit non-goals

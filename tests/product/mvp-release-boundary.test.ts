@@ -34,13 +34,14 @@ describe("manual private-beta release boundary", () => {
 
   it("states the constrained go and every explicit no-go", () => {
     assert.match(review, /conditional go for the manual private beta/i);
-    for (const boundary of ["Connected discovery", "Hosted Best Card recommendation", "External reminders", "General/public launch"]) {
+    for (const boundary of ["Connected discovery", "External reminders", "General/public launch"]) {
       assert.match(review, new RegExp(`\\*\\*${boundary}:\\*\\* no-go`, "i"));
     }
     assert.match(productBrief, /Provider-assisted discovery stays disabled/);
     assert.match(settings, /Connect issuer — unavailable/);
-    assert.match(bestCard, /HostedBestCardUnavailable/);
-    assert.match(bestCard, /will not reuse sample cards/);
+    assert.match(bestCard, /getCurrentUserBestCardRanking/);
+    assert.match(bestCard, /No purchase or merchant is collected/);
+    assert.match(review, /\*\*Hosted Best Card recommendation:\*\* go/i);
   });
 
   it("keeps prohibited connection and payment details outside the manual cut", () => {
