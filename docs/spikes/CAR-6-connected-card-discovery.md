@@ -4,9 +4,11 @@
 - Research date: 2026-08-02
 - Linear parent: [CAR-6](https://linear.app/card-benefits/issue/CAR-6/validate-privacy-minimal-connected-card-discovery)
 
+> Research snapshot: Provider capabilities, coverage, access requirements, and pricing below reflect public documentation reviewed on the research date. Revalidate them before provider selection or implementation.
+
 ## Decision summary
 
-Use **Akoya Account Information as the provisional first-choice connector**. It is the only evaluated product with a documented, standalone account-information endpoint that does not require a Balances or Transactions product call.
+Use **Akoya Account Information as the provisional first provider to validate**, not as an approved connector. It is the only evaluated product with a documented, standalone account-information endpoint that does not require a Balances or Transactions product call. Its schema can still include a display number, so the subsequent CAR-7 strict non-receipt decision disqualifies it unless hands-on and contractual validation proves prohibited fields can be omitted before the application trust boundary.
 
 Do not make a final provider selection yet. Public documentation cannot prove issuer-by-issuer credit-card coverage, exact product-name quality, identifier behavior after a full reconnect, contract pricing, or production approval. Those tests are tracked in:
 
@@ -24,14 +26,14 @@ The connector must help identify a user's credit cards without turning Card Bene
 
 Non-negotiable constraints:
 
-- Never request or retain PAN, CVV, PIN, expiration date, or issuer login credentials.
+- Never request, receive, or retain PAN, masked digits, CVV, PIN, expiration date, or issuer login credentials.
 - Do not initialize, retrieve, persist, or analyze transaction history.
 - Do not persist balances, credit limits, amounts due, statement data, or rewards balances.
 - Persist only the minimum opaque connector references and product-identification metadata needed to maintain a user's portfolio.
 - Treat all raw provider payloads as transient and prohibit them from application logs, analytics, support tooling, and error reports.
 - Support explicit disconnect, token revocation, deletion, reauthentication, and manual-card fallback.
 
-CAR-7 must resolve one policy distinction before Plaid or MX can be approved: the current data-boundary document says prohibited fields must not be received, while both providers may return balances or other broader account fields even when those fields are not used. If "must not receive" is literal, those configurations are disqualified. If transient receipt is acceptable, CAR-7 must define the adapter-level discard, memory, logging, observability, and incident-handling controls that make it enforceable.
+CAR-7 subsequently resolved the policy distinction in favor of strict non-receipt. A configuration is disqualified if it sends balances, masked digits, or other prohibited fields to Card Benefits, even when the application would immediately discard them. Provider validation therefore must prove omission at the provider or an infrastructure boundary outside the application.
 
 ## Comparison
 
@@ -46,7 +48,7 @@ CAR-7 must resolve one policy distinction before Plaid or MX can be approved: th
 | Closed accounts | Account status includes open, closed, pending, delinquent, and paid states. Provider behavior must be tested. | Only active accounts are returned; disappearance can indicate closure. | Older schemas include `is_closed`; current production behavior requires validation. |
 | Consent and reconnect | OAuth/OIDC tokens; refresh-token expiration is provider-specific. Consent-update and consent-revocation webhooks are documented. | OAuth/update mode, `consent_expiration_time`, pending-disconnect events, and Item removal are documented. Several major institutions require periodic consent refresh. | Connect supports OAuth and credential-based institutions. Connection-status webhooks exist; consent behavior depends on product and connection method. |
 | Production access and price | Free self-service sandbox. Standard is positioned below 10,000 monthly connections; no public dollar amount and setup fees may apply. | Sandbox and trial options exist. Exact pricing is shown during production application or through sales, not in public API docs. | Development access and product enablement are required. Public pages direct prospects to sales; no usable public price list was found. |
-| Provisional disposition | **Primary candidate** | **Fallback only after privacy review and trial evidence** | **Exploratory; not an MVP default** |
+| Provisional disposition | **First validation candidate; not approved while display-number receipt remains possible** | **Disqualified unless prohibited fields can be omitted before the application boundary** | **Exploratory; disqualified unless prohibited fields can be omitted before the application boundary** |
 
 ## Provider findings
 
@@ -64,7 +66,7 @@ The v3 Account Information endpoint is separate from Balances and Transactions. 
 - `status`
 - `lineOfBusiness`
 
-The endpoint may also return fields that Card Benefits does not need, including interest, transfer-eligibility, and last-activity fields. The adapter therefore needs an explicit allowlist even though the endpoint avoids balances and transactions.
+The endpoint may also return fields that Card Benefits does not need, including a display number, interest, transfer-eligibility, and last-activity fields. An adapter allowlist is still required for permitted fields, but it cannot cure receipt of a prohibited field. Akoya can proceed only if validation proves prohibited fields are omitted before the application trust boundary.
 
 Akoya uses provider-hosted consent with OAuth 2.0 and OpenID Connect. The app receives an ID token and refresh token, not the consumer's bank password. ID tokens are short-lived; refresh-token lifetime is controlled by the provider and can be perpetual, fixed, or rolling. A reconnect may be required after expiration or revocation.
 
@@ -148,7 +150,7 @@ Persist a separate connection record containing only:
 - connection state and last successful refresh time
 - token revocation and deletion timestamps
 
-Explicitly reject or discard before persistence:
+The provider or an infrastructure boundary outside Card Benefits must omit prohibited fields before they reach the application. Reject the integration if it cannot prevent receipt of:
 
 - account number or display mask
 - balances, credit limits, amounts due, and statement data

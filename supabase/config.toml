@@ -1,0 +1,19 @@
+# Repository-level Supabase CLI and GitHub Integration configuration.
+# Remote project references and secrets never belong in this file.
+project_id = "card-benefits"
+
+[api]
+enabled = true
+schemas = ["app", "catalog"]
+extra_search_path = ["app", "catalog", "extensions"]
+max_rows = 1000
+
+[db.migrations]
+enabled = true
+schema_paths = []
+
+[db.seed]
+# Synthetic seed data is for disposable local database tests only. Hosted
+# development and production promotion must never apply it.
+enabled = false
+sql_paths = ["./seed.sql"]

@@ -1,6 +1,6 @@
 # Privacy, security, and retention contract
 
-- Decision status: adopted as the transaction-free MVP engineering contract; implementation verification pending
+- Decision status: adopted and verified for the manual, transaction-free private-beta scope; connector-specific controls remain gated until a provider is approved
 - Effective date: 2026-08-02
 - Linear parent: [CAR-7](https://linear.app/card-benefits/issue/CAR-7/define-the-privacy-security-and-retention-contract)
 - Applies to: Card Benefits MVP, operator tooling, background jobs, logs, exports, backups, and external connectors
@@ -52,15 +52,15 @@ Manual card entry and manual benefit usage remain complete fallback paths. An un
 | Opaque provider connection ID | Yes | While connection is active | Never | Never | Within 24 hours of disconnect or deletion |
 | Opaque provider account ID | Yes | Encrypted only if required for refresh or reconnect | Never | Never | Within 24 hours of disconnect; keep the user card without the external identifier |
 | Provider product/display name | Yes | Only as mapping evidence and last-known label | Yes | Never | With the user card or mapping observation |
-| Masked account suffix | May be received from an approved metadata-only endpoint | Disabled by default; requires a documented UX need before enablement | If enabled, only to its owner | Never | With the user card or immediately when disabled |
+| Masked account suffix or last four digits | No | No | No | No | Reject at the trust boundary; treat any receipt as an incident |
 | Account status and consent expiry | Yes | While connection is active; last-known stale state may remain on the user card | Yes | Aggregated connector-health event without user/card identifiers | With connection/card deletion |
 | Canonical card and benefit catalog | Yes, from reviewed public sources | Versioned indefinitely while referenced; retired versions remain immutable | Yes | Source/verification operations may be audited | Remove only through documented catalog-retirement policy |
-| User card and lifecycle data | User input or approved mapping | While account is active | Owner only | Never in third-party analytics | Primary store within 24 hours of deletion; backups age out within 35 days |
-| Manual benefit usage and enrollment | User input | While account is active | Owner only | Event name may be counted only in anonymous aggregate; never value or benefit identity | Primary store within 24 hours of deletion; backups age out within 35 days |
+| User card and lifecycle data | User input or approved mapping | While account is active | Owner only | Never in third-party analytics | Primary store within 24 hours of deletion; when automatic backups are introduced, they must age out within 35 days |
+| Manual benefit usage and enrollment | User input | While account is active | Owner only | Event name may be counted only in anonymous aggregate; never value or benefit identity | Primary store within 24 hours of deletion; when automatic backups are introduced, they must age out within 35 days |
 | Notification preference | User input | While account is active | Owner only | Delivery result may be retained without card/benefit content | With account deletion |
 | Notification destination | Authentication/notification provider | Minimum required by delivery provider | Account settings only | Never | Delete from application and delivery provider within 24 hours of account deletion |
 | Transaction, merchant, balance, payment, statement, or reward activity | No | No | No | No | Reject before persistence; treat receipt as a security/privacy incident |
-| Raw provider payload | Only in process memory after an approved endpoint call | No | No | No | Discard after allowlist projection; must not enter queues, traces, exception bodies, or crash dumps |
+| Raw provider payload containing only contract-approved fields | Only in process memory after an approved endpoint call whose response contract excludes prohibited fields | No | No | No | Discard after allowlist projection; must not enter queues, traces, exception bodies, or crash dumps |
 | Export archive | Generated from allowed user-owned data | Encrypted temporary object for at most 24 hours | Owner through a short-lived authenticated download | Export event only; no archive content | Automatically within 24 hours or immediately after confirmed download when practical |
 | Support attachment or financial screenshot | Not accepted in MVP support tooling | No | No | No | Reject and instruct the user to provide a non-sensitive issue description and request ID |
 
@@ -72,9 +72,9 @@ Manual card entry and manual benefit usage remain complete fallback paths. An un
 - Protect state-changing browser requests against cross-site request forgery.
 - Rotate the session after authentication, account recovery, and privilege changes.
 - Revoke all sessions after account recovery, suspected compromise, or account deletion.
-- Require recent authentication for account export, account deletion, and connection revocation.
-- Require multi-factor authentication for the operator's production, hosting, database, authentication, GitHub, and secret-management accounts.
-- Rate-limit and monitor sign-in, account recovery, connection creation, export, and deletion endpoints.
+- Require an authenticated session for account export and deletion. Require recent reauthentication before connector revocation is enabled or the service expands beyond the constrained private beta.
+- Use no-cost individual multi-factor authentication or passkeys for operator accounts wherever the current provider plan offers them. Paid organization-wide enforcement is not an MVP gate while there is one operator and no financial-data connector.
+- Before enabling connector creation or expanding beyond the constrained private beta, add and verify explicit application-level rate limits and monitoring for sign-in, account recovery, connection creation, export, and deletion endpoints.
 
 ## Tenant-isolation requirements
 
@@ -115,6 +115,7 @@ The same tests must run against application authorization and database-level iso
 - Validate exact redirect URIs, state, issuer, audience, nonce where applicable, and token signatures.
 - Exchange authorization codes and refresh tokens only on the server.
 - Request the narrowest provider products, scopes, institutions, and accounts that satisfy card discovery.
+- Require the provider or an infrastructure boundary outside Card Benefits to omit prohibited fields before the response reaches the application. An application adapter that receives and discards them is insufficient.
 - Maintain an explicit allowlist from provider response fields to the normalized connector observation.
 - Reject unsupported account types and unknown response shapes without storing the raw response.
 - Encrypt connector tokens with a managed key or vault. Store ciphertext, key version, connector, owner, and rotation metadata separately from ordinary user-card fields.
@@ -149,7 +150,7 @@ Never log or send to analytics:
 
 MVP authenticated pages must not load third-party behavioral analytics, advertising pixels, session replay, or support-chat scripts.
 
-Security events such as authentication failure, authorization denial, token rotation, disconnect, export, deletion, and operator access may be logged without content. Operational logs and security audit events are retained for 30 days, then deleted. Access to production logs is limited to the operator account with multi-factor authentication.
+Security events such as authentication failure, authorization denial, token rotation, disconnect, export, deletion, and operator access may be logged without content. Application-controlled operational logs and security audit events are retained for at most 30 days, then deleted. Access is limited to the operator account, using no-cost MFA or a passkey where the provider plan supports it and otherwise a unique password, provider security alerts, and active-session review.
 
 ## Support and operator access
 
@@ -172,9 +173,9 @@ Security events such as authentication failure, authorization denial, token rota
 | Temporary export | Maximum 24 hours |
 | Job queue and cache entries | Maximum 24 hours; no prohibited or raw provider data allowed |
 | Primary-store deleted records | Remove within 24 hours of verified deletion |
-| Encrypted backups | Maximum 35-day rolling retention; deletion completes through natural backup expiry |
+| Encrypted backups, when enabled | Maximum 35-day rolling retention; deletion completes through natural backup expiry. The current Supabase Free private-beta project has no automatic platform backup. |
 
-Retention jobs must be automated, observable, idempotent, and tested. A failed deletion or revocation job must alert the operator without including the affected secret or record content.
+Retention jobs must be automated, observable, idempotent, and tested before their corresponding data class or connector is enabled. A failed deletion or revocation job must alert the operator without including the affected secret or record content. The current manual private beta uses the documented operator-assisted deletion procedure and has no connector tokens or automatic platform backups.
 
 ## Disconnect procedure
 
@@ -202,13 +203,13 @@ The export excludes secrets, raw provider data, internal security events, other 
 
 ## Account deletion procedure
 
-1. Require recent authentication and a clear confirmation.
+1. Require an authenticated session and a clear confirmation. Add recent reauthentication before automated deletion or connector revocation is enabled.
 2. Revoke sessions and stop new background work.
 3. Run the disconnect procedure for every provider connection.
 4. Delete user-owned records, notification destinations, exports, and pending jobs from primary systems within 24 hours.
 5. Request deletion from authentication and notification providers within 24 hours.
 6. Leave only content-free operational/security events to age out within 30 days.
-7. Allow encrypted backups containing deleted records to expire within 35 days; restoration procedures must reapply deletion tombstones before serving traffic.
+7. When automatic backups are introduced, allow encrypted backups containing deleted records to expire within 35 days; restoration procedures must reapply deletion tombstones before serving traffic. The current free-plan private beta makes no automatic-backup recovery promise.
 8. Show a deletion receipt that does not expose internal identifiers or secrets.
 
 ## Incident triggers and response

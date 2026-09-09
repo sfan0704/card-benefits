@@ -8,17 +8,17 @@ The product helps people who manage multiple rewards cards understand what each 
 
 Card Benefits is not a budgeting or transaction-tracking application. It will not store full card numbers, security codes, issuer credentials, or transaction history.
 
-Issuer and open-banking connections are used to identify which cards a user holds. The application maintains a versioned catalog of card products and benefits, while users track benefit usage manually.
+The private beta uses manual card entry and a versioned catalog while users track benefit usage manually. Issuer and open-banking discovery remains disabled until a metadata-only provider passes the privacy and deletion gates.
 
 ## MVP capabilities
 
 - Private user accounts with strict data isolation
-- Connected-card discovery across major issuers
+- Manual card entry with exact reviewed-product confirmation
 - Canonical card and benefit catalog
 - Monthly, quarterly, annual, and cardmember-year benefit periods
 - Manual benefit usage and enrollment tracking
 - Sign-up bonus and annual-fee lifecycle tracking
-- Use Soon dashboard and reminders
+- Owner-scoped Use Soon dashboard and configurable in-app reminders
 - Annual keep, downgrade, or close review
 
 ## Project resources
@@ -29,8 +29,12 @@ Issuer and open-banking connections are used to identify which cards a user hold
 - [Integration research](docs/integration-research.md)
 - [CAR-6 connected-card feasibility spike](docs/spikes/CAR-6-connected-card-discovery.md)
 - [CAR-23 benefit-utilization automation spike](docs/spikes/CAR-23-benefit-utilization-automation.md)
+- [Reviewed catalog publication runbook](docs/runbooks/catalog-publication.md)
+- [MVP go/no-go review](docs/mvp-go-no-go-review.md)
+- [Private-beta participant guide](docs/private-beta-participant-guide.md)
+- [Private-beta operations runbook](docs/runbooks/private-beta-operations.md)
 - [Linear MVP project](https://linear.app/card-benefits/project/mvp-178adfc597d5)
 
 ## Status
 
-Connected-card discovery feasibility is in progress. Akoya Account Information is the provisional first candidate; issuer testing and commercial validation remain open. Manual benefit usage remains the MVP default while automatic benefit-utilization data is evaluated separately.
+The manual-first private MVP and its operating materials are ready for up to five invited participants. Adding each invited Google account to the private OAuth tester allowlist is a just-in-time sign-in step, not an outstanding product decision. Paid upgrades, a formal support system, and separate participant acknowledgements are not required for this cohort. Authentication, tenant isolation, manual card entry, reviewed catalog matching, benefit and welcome-offer tracking, annual-fee review evidence, safe tracker-only lifecycle outcomes, the owner-scoped Use Soon queue, in-app reminders, export, and operator-assisted deletion are implemented. Provider-assisted discovery and hosted Best Card recommendations remain disabled until their evidence gates pass.

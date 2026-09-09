@@ -24,10 +24,9 @@ An individual who holds several rewards cards, frequently opens cards for welcom
 
 - Users can create an account and sign in across devices.
 - Every user-owned record is isolated from every other user.
-- Users can connect supported issuers through a consent-based provider.
-- Connections identify card accounts without importing transaction history.
-- Users confirm uncertain mappings between an external account and a canonical card product.
-- Manual card entry remains available when a connection is unsupported or incomplete.
+- The first private beta ships with manual card entry and explicit product confirmation.
+- Provider-assisted discovery stays disabled until one metadata-only provider passes the connector, privacy, field, deletion, and cost gates.
+- A future approved connection may identify card accounts without importing transaction history; uncertain mappings will always require user confirmation.
 
 ### Card and benefit catalog
 
@@ -50,7 +49,7 @@ An individual who holds several rewards cards, frequently opens cards for welcom
 ### Action-oriented experience
 
 - A Use Soon dashboard prioritizes expiring benefits, missing enrollments, welcome-offer deadlines, and annual-fee decisions.
-- Users can search which owned card is best for a category, merchant, or benefit based on catalog data and their reward valuations.
+- Best Card guidance is withheld in the hosted beta until reviewed earning rules and owner-scoped valuation, eligibility, and cap inputs are implemented. The local sample demonstrates the intended transaction-free calculation only.
 - Reminders are explainable, configurable, and dismissible.
 
 ## Explicit non-goals
@@ -64,8 +63,8 @@ An individual who holds several rewards cards, frequently opens cards for welcom
 
 ## Initial success criteria
 
-- A user can connect or manually add their cards and confirm the exact product mapping.
+- A user can manually add cards and confirm an exact supported product mapping; provider-assisted discovery remains feature-gated.
 - The user can see every active benefit period and record partial or complete use without entering a transaction.
 - The dashboard identifies benefits and lifecycle deadlines requiring action in the next 30 days.
 - The annual review explains realized recurring value and presents a decision checklist.
-- Disconnecting an issuer preserves the last known card and benefit state while marking it stale.
+- Export and operator-assisted account deletion preserve clear, tested outcomes. Issuer disconnect becomes a release criterion only when provider-assisted discovery launches.

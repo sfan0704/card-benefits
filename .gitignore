@@ -8,4 +8,10 @@ build/
 coverage/
 .next/
 .turbo/
+playwright-report/
+playwright-full-stack-report/
+test-results/
+supabase/.branches/
+supabase/.temp/
 *.log
+*.tsbuildinfo

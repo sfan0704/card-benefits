@@ -5,6 +5,8 @@
 - Linear parent: [CAR-23](https://linear.app/card-benefits/issue/CAR-23/spike-automatic-benefit-utilization-data-feasibility)
 - Related discovery spike: [CAR-6](CAR-6-connected-card-discovery.md)
 
+> Research snapshot: Provider and issuer capabilities below reflect public documentation reviewed on the research date. Revalidate them before any provider selection or expansion of the data boundary.
+
 ## Decision summary
 
 Keep **manual benefit usage as the MVP source of truth**.

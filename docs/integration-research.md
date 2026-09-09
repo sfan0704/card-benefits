@@ -8,11 +8,11 @@ Identify which credit cards a user holds through consent-based issuer connection
 
 The detailed public-document spike is recorded in [CAR-6: privacy-minimal connected-card discovery](spikes/CAR-6-connected-card-discovery.md).
 
-The current decision is provisional: evaluate Akoya Account Information first, preserve manual card entry, and do not select a production connector until hands-on issuer tests and pricing are complete.
+The current decision is provisional: evaluate whether Akoya Account Information can be contractually and technically configured to omit every prohibited field, preserve manual card entry, and do not select a production connector until hands-on issuer tests and pricing are complete.
 
 ### Akoya
 
-Akoya's standalone Account Information product is the closest fit discovered so far. Its documented response can include a persistent account identifier, display number, marketed product name, account type, status, line of business, and provider-specific attributes without requiring its Balances or Transactions products.
+Akoya's standalone Account Information product is the closest fit discovered so far. Its documented response can include a persistent account identifier, display number, marketed product name, account type, status, line of business, and provider-specific attributes without requiring its Balances or Transactions products. Because the MVP contract prohibits even transient receipt of a display number or masked suffix, Akoya remains disqualified unless provider validation proves that field can be omitted before the application trust boundary.
 
 ### Plaid
 
