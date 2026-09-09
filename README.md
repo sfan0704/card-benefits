@@ -25,7 +25,10 @@ The private beta uses manual card entry and a versioned catalog while users trac
 
 - [Product brief](docs/product-brief.md)
 - [Data boundaries](docs/data-boundaries.md)
+- [Privacy, security, and retention contract](docs/privacy-security-contract.md)
 - [Integration research](docs/integration-research.md)
+- [CAR-6 connected-card feasibility spike](docs/spikes/CAR-6-connected-card-discovery.md)
+- [CAR-23 benefit-utilization automation spike](docs/spikes/CAR-23-benefit-utilization-automation.md)
 - [Reviewed catalog publication runbook](docs/runbooks/catalog-publication.md)
 - [MVP go/no-go review](docs/mvp-go-no-go-review.md)
 - [Private-beta participant guide](docs/private-beta-participant-guide.md)
