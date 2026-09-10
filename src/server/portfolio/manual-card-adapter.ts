@@ -179,7 +179,7 @@ function parseManualCard(value: unknown): ManualCardSummary {
     || typeof value.lifecycle_timezone !== "string"
     || !validTimezone(value.lifecycle_timezone)
     || !(value.next_review_on === null || (typeof value.next_review_on === "string" && isValidPlainDate(value.next_review_on)))
-    || ((value.opened_on === null || value.anniversary_month === null) !== (value.next_review_on === null))
+    || ((value.anniversary_month === null) !== (value.next_review_on === null))
     || typeof value.lifecycle_status !== "string"
     || !LIFECYCLE_STATUSES.has(value.lifecycle_status as ManualCardLifecycleStatus)
     || typeof value.identification_source !== "string"
