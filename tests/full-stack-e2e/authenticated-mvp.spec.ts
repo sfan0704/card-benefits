@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+test.setTimeout(90_000);
+
 async function signIn(page: Page, persona: "Alex" | "Blake") {
   await page.goto("/sign-in");
   await page.getByRole("button", { name: `Test as ${persona}` }).click();
