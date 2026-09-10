@@ -26,7 +26,7 @@ export interface ManualCardInput {
 }
 
 export interface CardDateInput {
-  openedOn: string;
+  openedOn: string | null;
   anniversaryMonth: number;
   anniversaryDay: number;
   lifecycleTimezone: string;
@@ -128,10 +128,10 @@ function normalizeInteger(value: unknown): number {
 }
 
 export function normalizeCardDateInput(input: Readonly<Record<string, unknown>>): CardDateInput {
-  if (typeof input.openedOn !== "string" || !isValidPlainDate(input.openedOn)) {
+  const openedOn = normalizeOptionalLabel(input.openedOn, 10);
+  if (openedOn !== null && (!isValidPlainDate(openedOn) || openedOn > new Date().toISOString().slice(0, 10))) {
     throw new ManualCardError("INVALID_INPUT");
   }
-  if (input.openedOn > new Date().toISOString().slice(0, 10)) throw new ManualCardError("INVALID_INPUT");
   if (typeof input.lifecycleTimezone !== "string" || input.lifecycleTimezone.length > 64 || !validTimezone(input.lifecycleTimezone)) {
     throw new ManualCardError("INVALID_INPUT");
   }
@@ -139,8 +139,9 @@ export function normalizeCardDateInput(input: Readonly<Record<string, unknown>>)
   let anniversaryMonth: number;
   let anniversaryDay: number;
   if (input.anniversaryMode === "opening_date") {
-    anniversaryMonth = Number(input.openedOn.slice(5, 7));
-    anniversaryDay = Number(input.openedOn.slice(8, 10));
+    if (openedOn === null) throw new ManualCardError("INVALID_INPUT");
+    anniversaryMonth = Number(openedOn.slice(5, 7));
+    anniversaryDay = Number(openedOn.slice(8, 10));
   } else if (input.anniversaryMode === "custom") {
     anniversaryMonth = normalizeInteger(input.anniversaryMonth);
     anniversaryDay = normalizeInteger(input.anniversaryDay);
@@ -154,7 +155,7 @@ export function normalizeCardDateInput(input: Readonly<Record<string, unknown>>)
   }
 
   return {
-    openedOn: input.openedOn,
+    openedOn,
     anniversaryMonth,
     anniversaryDay,
     lifecycleTimezone: input.lifecycleTimezone,
