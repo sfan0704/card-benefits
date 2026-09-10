@@ -175,6 +175,23 @@ describe("manual card portfolio server adapter", () => {
     assert.equal((await getCurrentUserCard(client, CARD_ID))?.nextReviewOn, "2027-01-15");
   });
 
+  it("accepts a calculated review when only the renewal anniversary is known", async () => {
+    const anniversaryOnlyRow = {
+      ...cardRow,
+      opened_on: null,
+      anniversary_month: 5,
+      anniversary_day: 26,
+      next_review_on: "2027-05-26",
+    };
+    const client = fakeClient(async () => ({ data: [anniversaryOnlyRow], error: null }));
+
+    const card = await getCurrentUserCard(client, CARD_ID);
+    assert.equal(card?.openedOn, null);
+    assert.equal(card?.anniversaryMonth, 5);
+    assert.equal(card?.anniversaryDay, 26);
+    assert.equal(card?.nextReviewOn, "2027-05-26");
+  });
+
   it("corrects card dates through an owner-derived command", async () => {
     let observedArgs: Record<string, unknown> | undefined;
     const client = fakeClient(async (name, args) => {
