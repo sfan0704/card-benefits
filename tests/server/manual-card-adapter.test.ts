@@ -103,6 +103,18 @@ describe("manual card portfolio server adapter", () => {
       anniversaryDay: 29,
       lifecycleTimezone: "America/Los_Angeles",
     });
+    assert.deepEqual(normalizeCardDateInput({
+      openedOn: "",
+      anniversaryMode: "custom",
+      anniversaryMonth: "5",
+      anniversaryDay: "26",
+      lifecycleTimezone: "America/New_York",
+    }), {
+      openedOn: null,
+      anniversaryMonth: 5,
+      anniversaryDay: 26,
+      lifecycleTimezone: "America/New_York",
+    });
   });
 
   it("rejects invalid anniversary rules, dates, and timezones", () => {
@@ -110,6 +122,7 @@ describe("manual card portfolio server adapter", () => {
       { openedOn: "2026-01-15", anniversaryMode: "custom", anniversaryMonth: "2", anniversaryDay: "30", lifecycleTimezone: "America/New_York" },
       { openedOn: "2026-01-15", anniversaryMode: "guess", anniversaryMonth: "1", anniversaryDay: "15", lifecycleTimezone: "America/New_York" },
       { openedOn: "2026-02-31", anniversaryMode: "opening_date", lifecycleTimezone: "America/New_York" },
+      { openedOn: "", anniversaryMode: "opening_date", lifecycleTimezone: "America/New_York" },
       { openedOn: "2026-01-15", anniversaryMode: "opening_date", lifecycleTimezone: "Not/A_Timezone" },
     ]) {
       assert.throws(

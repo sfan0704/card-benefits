@@ -15,6 +15,7 @@ export function CardDatePanel({ card }: { card: ManualCardSummary }) {
   const usesOpeningDate = card.openedOn !== null
     && Number(card.openedOn.slice(5, 7)) === card.anniversaryMonth
     && Number(card.openedOn.slice(8, 10)) === card.anniversaryDay;
+  const hasCustomAnniversary = card.anniversaryMonth !== null && card.anniversaryDay !== null && !usesOpeningDate;
 
   return (
     <details className="welcome-correction-panel">
@@ -24,12 +25,13 @@ export function CardDatePanel({ card }: { card: ManualCardSummary }) {
         <div className="welcome-terms-grid">
           <label>
             Opening date
-            <input defaultValue={card.openedOn ?? ""} name="openedOn" required type="date" />
+            <input defaultValue={card.openedOn ?? ""} name="openedOn" type="date" />
+            <small>Optional when only the renewal anniversary is known.</small>
           </label>
           <label>
             Anniversary rule
-            <select defaultValue={usesOpeningDate || card.anniversaryMonth === null ? "opening_date" : "custom"} name="anniversaryMode">
-              <option value="opening_date">Same month and day as opening</option>
+            <select defaultValue={hasCustomAnniversary || card.openedOn === null ? "custom" : "opening_date"} name="anniversaryMode">
+              <option disabled={card.openedOn === null} value="opening_date">Same month and day as opening</option>
               <option value="custom">Use custom month and day below</option>
             </select>
           </label>
@@ -49,7 +51,7 @@ export function CardDatePanel({ card }: { card: ManualCardSummary }) {
           </label>
         </div>
         <button className="button button-secondary" type="submit">Save card dates</button>
-        <small>The custom month and day are used only when that anniversary rule is selected. Corrections preserve fixed audit evidence.</small>
+        <small>Use the custom month and day for a statement-confirmed renewal even when the opening date is unknown. Corrections preserve fixed audit evidence.</small>
       </form>
     </details>
   );

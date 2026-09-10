@@ -14,6 +14,9 @@ begin
   if app_private.next_card_anniversary('2020-01-15', 8, 22, '2026-08-22') <> '2026-08-22' then
     raise exception 'Review due today was moved into the future';
   end if;
+  if app_private.next_card_anniversary(null, 5, 26, '2026-09-10') <> '2027-05-26' then
+    raise exception 'Anniversary-only calculation is invalid';
+  end if;
 end
 $$;
 
@@ -30,6 +33,16 @@ select app.add_manual_card(
 
 select set_config('test.car38_card_id', :'car38_card_id', false);
 
+select app.add_manual_card(
+  'CAR-38 Test Issuer',
+  'CAR-38 Anniversary-Only Card',
+  'CAR-38 anniversary-only card',
+  null
+) as card_id
+\gset car38_anniversary_only_
+
+select set_config('test.car38_anniversary_only_card_id', :'car38_anniversary_only_card_id', false);
+
 do $$
 declare
   card record;
@@ -42,6 +55,36 @@ begin
     'America/Los_Angeles'
   ) <> 1 then
     raise exception 'Initial card date correction was not saved';
+  end if;
+
+  if app.correct_current_user_card_dates(
+    current_setting('test.car38_anniversary_only_card_id')::uuid,
+    null,
+    5,
+    26,
+    'America/New_York'
+  ) <> 1 then
+    raise exception 'Anniversary-only correction was not saved';
+  end if;
+
+  select * into card
+  from app.get_current_user_card(current_setting('test.car38_anniversary_only_card_id')::uuid);
+
+  if card.opened_on is not null
+     or card.anniversary_month <> 5
+     or card.anniversary_day <> 26
+     or card.next_review_on is null then
+    raise exception 'Anniversary-only projection is invalid';
+  end if;
+
+  if not exists (
+    select 1
+    from app.card_lifecycle_events as lifecycle_event
+    where lifecycle_event.user_card_id = current_setting('test.car38_anniversary_only_card_id')::uuid
+      and lifecycle_event.event_type = 'note'
+      and lifecycle_event.note like 'Card anniversary corrected%'
+  ) then
+    raise exception 'Anniversary-only correction did not append fixed audit evidence';
   end if;
 
   if app.correct_current_user_card_dates(

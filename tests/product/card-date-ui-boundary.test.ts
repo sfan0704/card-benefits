@@ -43,7 +43,8 @@ describe("private card date UI boundary", () => {
   it("keeps default and custom anniversary choices explicit", () => {
     assert.match(panelSource, /Same month and day as opening/);
     assert.match(panelSource, /Use custom month and day below/);
-    assert.match(panelSource, /The custom month and day are used only when that anniversary rule is selected/);
+    assert.match(panelSource, /statement-confirmed renewal even when the opening date is unknown/);
+    assert.doesNotMatch(panelSource, /name="openedOn" required/);
   });
 
   it("shows unknown, calculated, success, and failure states without guessing issuer data", () => {
