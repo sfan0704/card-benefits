@@ -4,6 +4,10 @@ import { PageHeader, StatePill } from "../../../components/app-shell.tsx";
 import { createSupabaseServerClient } from "../../../server/auth/supabase-server-client.ts";
 import { addManualCard } from "../../../server/portfolio/actions.ts";
 import {
+  listCurrentUserCardBenefits,
+  type ManualBenefitPeriodSummary,
+} from "../../../server/benefits/manual-benefit-adapter.ts";
+import {
   listCurrentUserCards,
   type ManualCardSummary,
 } from "../../../server/portfolio/manual-card-adapter.ts";
@@ -17,15 +21,31 @@ function firstValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function formatOpenedOn(openedOn: string | null): string {
-  if (openedOn === null) return "Opening date not set";
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeZone: "UTC",
-  }).format(new Date(`${openedOn}T00:00:00Z`));
+type PortfolioCard = ManualCardSummary & {
+  benefits: readonly ManualBenefitPeriodSummary[];
+};
+
+function formatDeadline(benefits: readonly ManualBenefitPeriodSummary[]): string {
+  const nearest = benefits
+    .map(({ endsOn }) => endsOn)
+    .filter((value): value is string => value !== null)
+    .sort()[0];
+  if (nearest === undefined) return "No fixed deadline";
+  const deadline = new Date(`${nearest}T00:00:00Z`);
+  deadline.setUTCDate(deadline.getUTCDate() - 1);
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(deadline);
 }
 
-function localPreviewCards(): readonly ManualCardSummary[] {
+function formatUnclaimed(benefits: readonly ManualBenefitPeriodSummary[]): string {
+  const currencyBenefits = benefits.filter(({ unit, currency }) => unit === "currency" && currency === "USD");
+  if (currencyBenefits.length === 0) return "Value varies";
+  const total = currencyBenefits.reduce((sum, benefit) => (
+    sum + Number(benefit.remainingAmount ?? benefit.allowance)
+  ), 0);
+  return `Up to ${new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(total)}`;
+}
+
+function localPreviewCards(): readonly PortfolioCard[] {
   return samplePrivatePortfolio.cards.map((card, index) => ({
     id: card.id,
     issuerName: card.issuerName,
@@ -39,11 +59,12 @@ function localPreviewCards(): readonly ManualCardSummary[] {
     lifecycleStatus: "active",
     identificationSource: "manual",
     createdAt: new Date(Date.UTC(2026, 7, index + 1)).toISOString(),
+    benefits: [],
   }));
 }
 
 async function loadCards(): Promise<{
-  cards: readonly ManualCardSummary[];
+  cards: readonly PortfolioCard[];
   localPreview: boolean;
   unavailable: boolean;
 }> {
@@ -53,8 +74,12 @@ async function loadCards(): Promise<{
 
   try {
     const client = await createSupabaseServerClient(process.env, false);
+    const cards = await listCurrentUserCards(client);
     return {
-      cards: await listCurrentUserCards(client),
+      cards: await Promise.all(cards.map(async (card) => ({
+        ...card,
+        benefits: await listCurrentUserCardBenefits(client, card.id),
+      }))),
       localPreview: false,
       unavailable: false,
     };
@@ -146,12 +171,20 @@ export default async function CardsPage({ searchParams }: { searchParams: CardsS
               </div>
               <h2>{card.productName}</h2>
               <p className="muted">{card.nickname ?? "No nickname"}</p>
-              <dl className="card-stat-grid">
-                <div><dt>Opened</dt><dd>{formatOpenedOn(card.openedOn)}</dd></div>
-                <div><dt>Added by</dt><dd>{card.identificationSource === "manual" ? "You" : "Confirmed connection"}</dd></div>
-              </dl>
+              {card.benefits.length > 0 ? (
+                <dl className="card-stat-grid card-value-grid">
+                  <div><dt>Live benefits</dt><dd>{card.benefits.length}</dd></div>
+                  <div><dt>Unclaimed value</dt><dd>{formatUnclaimed(card.benefits)}</dd></div>
+                  <div><dt>Nearest deadline</dt><dd>{formatDeadline(card.benefits)}</dd></div>
+                </dl>
+              ) : (
+                <p className="card-setup-copy">No reviewed benefits yet. Confirm the exact product to start tracking.</p>
+              )}
               <div className="card-footer">
-                <div><strong>Benefits setup next</strong><span>Catalog match not assumed</span></div>
+                <div>
+                  <strong>{card.benefits.length > 0 ? "Benefits active" : "Setup needed"}</strong>
+                  <span>{card.benefits.length > 0 ? "Reviewed catalog match" : "Product not matched"}</span>
+                </div>
                 <Link href={`/cards/${card.id}`} aria-label={`View ${card.productName}`}>View <span aria-hidden="true">→</span></Link>
               </div>
             </article>
