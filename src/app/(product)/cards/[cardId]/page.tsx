@@ -177,6 +177,15 @@ export default async function CardDetailPage({
   const lifecycleDowngraded = firstValue(query.lifecycle) === "downgraded";
   const catalogConfirmed = firstValue(query.catalog) === "confirmed";
   const error = firstValue(query.error);
+  const administrativeUpdate = created
+    || welcomeUpdate !== undefined
+    || datesUpdated
+    || annualReviewRecorded
+    || retentionRecorded
+    || lifecycleClosed
+    || lifecycleDowngraded
+    || catalogConfirmed
+    || (error !== undefined && !error.startsWith("invalid-benefit") && error !== "benefit-unavailable");
 
   if (process.env.APP_ENV === "local") {
     const sampleCard = getSampleCard(cardId);
@@ -381,23 +390,33 @@ export default async function CardDetailPage({
         aside={<StatePill tone={card.lifecycleStatus === "active" ? "private" : "review"}>{card.lifecycleStatus}</StatePill>}
       />
 
-      <section className="settings-card">
-        <p className="eyebrow">Private card profile</p>
-        <h2>{card.nickname ?? "No nickname"}</h2>
-        <div className="boundary-table">
-          <div><div><strong>Opening date</strong><p>Used later for welcome-offer and anniversary timing.</p></div><strong>{formatOpenedOn(card.openedOn)}</strong></div>
-          <div><div><strong>Anniversary</strong><p>Stored separately when an annual-fee date differs from opening.</p></div><strong>{formatAnniversary(card)}</strong></div>
-          <div><div><strong>Next annual review</strong><p>Calculated in {card.lifecycleTimezone}; no issuer date is inferred.</p></div><strong>{formatOpenedOn(card.nextReviewOn)}</strong></div>
-          <div><div><strong>Identification source</strong><p>Connected discovery remains gated by provider validation.</p></div><strong>{card.identificationSource === "manual" ? "Added manually" : "Confirmed connection"}</strong></div>
-          <div><div><strong>Catalog-backed periods</strong><p>The application does not infer benefits from a name alone.</p></div><strong>{benefits.length > 0 ? "Available" : "Not confirmed"}</strong></div>
-        </div>
-        {card.lifecycleStatus === "active" ? <CardDatePanel card={card} /> : (
-          <small>Card-date history is preserved. Active tracking controls are hidden for this lifecycle state.</small>
-        )}
-      </section>
-
       {card.lifecycleStatus === "active" ? (
-        <>
+        <ManualBenefitList cardId={card.id} benefits={benefits} unavailable={benefitsUnavailable} />
+      ) : null}
+
+      <details className="card-administration" open={administrativeUpdate}>
+        <summary>
+          <span><strong>Card setup and annual review</strong><small>Dates, product match, welcome offer, fee review, retention, and product changes</small></span>
+          <span aria-hidden="true">Open</span>
+        </summary>
+        <div className="card-administration-content">
+          <section className="settings-card">
+            <p className="eyebrow">Private card profile</p>
+            <h2>{card.nickname ?? "No nickname"}</h2>
+            <div className="boundary-table">
+              <div><div><strong>Opening date</strong><p>Used later for welcome-offer and anniversary timing.</p></div><strong>{formatOpenedOn(card.openedOn)}</strong></div>
+              <div><div><strong>Anniversary</strong><p>Stored separately when an annual-fee date differs from opening.</p></div><strong>{formatAnniversary(card)}</strong></div>
+              <div><div><strong>Next annual review</strong><p>Calculated in {card.lifecycleTimezone}; no issuer date is inferred.</p></div><strong>{formatOpenedOn(card.nextReviewOn)}</strong></div>
+              <div><div><strong>Identification source</strong><p>Connected discovery remains gated by provider validation.</p></div><strong>{card.identificationSource === "manual" ? "Added manually" : "Confirmed connection"}</strong></div>
+              <div><div><strong>Catalog-backed periods</strong><p>The application does not infer benefits from a name alone.</p></div><strong>{benefits.length > 0 ? "Available" : "Not confirmed"}</strong></div>
+            </div>
+            {card.lifecycleStatus === "active" ? <CardDatePanel card={card} /> : (
+              <small>Card-date history is preserved. Active tracking controls are hidden for this lifecycle state.</small>
+            )}
+          </section>
+
+          {card.lifecycleStatus === "active" ? (
+            <>
           <CatalogMatchPanel
             cardId={card.id}
             products={detail.catalogProducts}
@@ -417,25 +436,23 @@ export default async function CardDetailPage({
             summary={detail.annualReview}
             unavailable={detail.annualReviewUnavailable}
           />
-        </>
-      ) : null}
+            </>
+          ) : null}
 
-      <LifecycleOutcomePanel
-        cardId={card.id}
-        summary={detail.lifecycleOutcomes}
-        unavailable={detail.lifecycleOutcomesUnavailable}
-      />
+          <LifecycleOutcomePanel
+            cardId={card.id}
+            summary={detail.lifecycleOutcomes}
+            unavailable={detail.lifecycleOutcomesUnavailable}
+          />
 
-      <ProductChangePanel
-        cardId={card.id}
-        summary={detail.productChange}
-        targets={detail.downgradeTargets}
-        unavailable={detail.productChangeUnavailable}
-      />
-
-      {card.lifecycleStatus === "active" ? (
-        <ManualBenefitList cardId={card.id} benefits={benefits} unavailable={benefitsUnavailable} />
-      ) : null}
+          <ProductChangePanel
+            cardId={card.id}
+            summary={detail.productChange}
+            targets={detail.downgradeTargets}
+            unavailable={detail.productChangeUnavailable}
+          />
+        </div>
+      </details>
     </div>
   );
 }
