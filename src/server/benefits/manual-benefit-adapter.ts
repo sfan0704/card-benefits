@@ -6,6 +6,7 @@ import {
   normalizeDecimal,
   type DecimalString,
 } from "../../domain/shared/decimal.ts";
+import { listCurrentUserBenefitUsageReports } from "./usage-report-adapter.ts";
 
 export type ManualBenefitUsageState = "unknown" | "unused" | "partial" | "used" | "skipped" | "unavailable";
 export type ManualBenefitUnit = "currency" | "points" | "uses";
@@ -30,6 +31,8 @@ export interface ManualBenefitPeriodSummary {
   enrollmentRequired: boolean;
   enrollmentState: ManualBenefitEnrollmentState;
   enrollmentEventCount: number;
+  lastReportedOn: string | null;
+  lastReportedAt: string | null;
 }
 
 export type ManualBenefitErrorCode = "INVALID_INPUT" | "LIST_FAILED" | "UPDATE_FAILED";
@@ -193,6 +196,8 @@ function parseBenefitPeriod(value: unknown): ManualBenefitPeriodSummary {
     enrollmentRequired: value.enrollment_required,
     enrollmentState: value.enrollment_state as ManualBenefitEnrollmentState,
     enrollmentEventCount,
+    lastReportedOn: null,
+    lastReportedAt: null,
   };
 }
 
@@ -214,12 +219,16 @@ export async function listCurrentUserCardBenefits(
   cardId: string,
 ): Promise<readonly ManualBenefitPeriodSummary[]> {
   if (!UUID_PATTERN.test(cardId)) throw new ManualBenefitError("INVALID_INPUT");
-  const { data, error } = await client.schema("app").rpc("list_current_user_card_benefits", {
-    input_card_id: cardId,
-  });
-  if (error || !Array.isArray(data)) throw new ManualBenefitError("LIST_FAILED");
   try {
-    return data.map(parseBenefitPeriod);
+    const [{ data, error }, reports] = await Promise.all([
+      client.schema("app").rpc("list_current_user_card_benefits", { input_card_id: cardId }),
+      listCurrentUserBenefitUsageReports(client),
+    ]);
+    if (error || !Array.isArray(data)) throw new Error("LIST_FAILED");
+    return data.map(parseBenefitPeriod).map((benefit) => {
+      const report = reports.get(benefit.periodId);
+      return { ...benefit, lastReportedOn: report?.lastReportedOn ?? null, lastReportedAt: report?.lastReportedAt ?? null };
+    });
   } catch {
     throw new ManualBenefitError("LIST_FAILED");
   }

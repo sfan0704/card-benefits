@@ -28,7 +28,9 @@ describe("owner-scoped Use Soon UI boundary", () => {
     ]) {
       assert.equal(combined.includes(prohibitedInput), false, `Found prohibited input ${prohibitedInput}`);
     }
-    assert.doesNotMatch(pageSource, /<form\b/i);
+    assert.match(pageSource, /Still correct/);
+    assert.match(pageSource, /reportBenefitUsageTotal/);
+    assert.doesNotMatch(pageSource, /name="(?:transaction|merchant|balance|account|cardnumber|lastfour|expiration|cvv|credential)/i);
   });
 
   it("makes unknown, empty, stale, and unavailable states explicit", () => {
@@ -39,5 +41,6 @@ describe("owner-scoped Use Soon UI boundary", () => {
     assert.match(pageSource, /No portfolio details were disclosed/);
     assert.match(adapterSource, /Enrollment status unknown/);
     assert.match(pageSource, /Enrollment setup/);
+    assert.match(pageSource, /Are these usage totals still right/);
   });
 });

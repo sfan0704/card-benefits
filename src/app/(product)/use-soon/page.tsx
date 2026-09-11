@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { PageHeader, StatePill } from "../../../components/app-shell.tsx";
 import { BenefitUsageControl } from "../../../components/benefit-usage-control.tsx";
+import { reportBenefitUsageTotal } from "../../../server/benefits/actions.ts";
 import { createSupabaseServerClient } from "../../../server/auth/supabase-server-client.ts";
 import {
   buildUseSoonDashboard,
@@ -29,6 +30,10 @@ function formatUsd(value: string): string {
     currency: "USD",
     maximumFractionDigits: 2,
   }).format(Number(value));
+}
+
+function formatTimestamp(value: string): string {
+  return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
 function LocalUseSoonPreview() {
@@ -119,6 +124,28 @@ function HostedUseSoon({ dashboard, usageUpdated }: { dashboard: UseSoonDashboar
           <span>{dashboard.nearestDeadline === null ? "No fixed deadline" : formatDate(dashboard.nearestDeadline)}</span>
         </p>
       </section>
+
+      {dashboard.staleReports.length > 0 ? (
+        <section className="stale-report-panel" aria-labelledby="stale-report-heading">
+          <div className="section-heading">
+            <div><p className="eyebrow">Quick check-in</p><h2 id="stale-report-heading">Are these usage totals still right?</h2></div>
+            <p>Old reports still count toward your totals. Reconfirming only updates their date.</p>
+          </div>
+          <div className="stale-report-list">
+            {dashboard.staleReports.map((item) => (
+              <article key={item.id}>
+                <div><strong>{item.title}</strong><span>{item.cardName}</span>{item.lastReportedAt ? <small>Reported {formatTimestamp(item.lastReportedAt)}</small> : null}</div>
+                <form action={reportBenefitUsageTotal}>
+                  <input name="cardId" type="hidden" value={item.cardId} />
+                  <input name="benefitPeriodId" type="hidden" value={item.id} />
+                  <input name="returnTo" type="hidden" value="/use-soon" />
+                  <button className="button button-secondary" name="reportedTotal" type="submit" value={item.usedAmount ?? "0"}>Still correct</button>
+                </form>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {dashboard.items.length === 0 ? (
         <section className="empty-state">

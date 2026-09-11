@@ -99,12 +99,26 @@ begin
     raise exception 'Corrected total did not preserve append-only history';
   end if;
 
+  if not exists (
+    select 1 from app.list_current_user_benefit_usage_reports() as report
+    where report.period_id = listed_benefit.period_id
+      and report.last_reported_on = current_date
+      and report.last_reported_at is not null
+  ) then
+    raise exception 'Latest owner usage report metadata was not returned';
+  end if;
+
+  perform app.set_current_user_benefit_total(listed_benefit.period_id, 5);
+  if (select count(*) from app.benefit_usage_events where benefit_period_id = listed_benefit.period_id) <> 3 then
+    raise exception 'Same-value reconfirmation did not append a fresh report';
+  end if;
+
   select * into listed_benefit
   from app.list_current_user_card_benefits('c9100000-0000-0000-0000-000000000001');
 
   if listed_benefit.used_amount <> 5
      or listed_benefit.remaining_amount <> 20
-     or listed_benefit.event_count <> 2 then
+     or listed_benefit.event_count <> 3 then
     raise exception 'Corrected total did not produce the expected derived usage';
   end if;
 
