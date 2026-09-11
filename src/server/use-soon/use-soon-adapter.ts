@@ -56,6 +56,8 @@ export interface UseSoonBenefitItemViewModel {
 
 export interface UseSoonDashboardViewModel {
   asOf: PlainDate;
+  unclaimedUsdTotal: DecimalString;
+  nearestDeadline: PlainDate | null;
   attentionCount: number;
   unknownUsageCount: number;
   dueSoonCount: number;
@@ -332,6 +334,15 @@ export function buildUseSoonDashboard(
 
   return {
     asOf,
+    unclaimedUsdTotal: benefits.reduce((total, benefit) => (
+      benefit.unit === "currency" && benefit.currency === "USD"
+        ? addDecimals(total, benefit.remainingAmount ?? benefit.allowance)
+        : total
+    ), "0" as DecimalString),
+    nearestDeadline: ranked
+      .map(({ dueOn }) => dueOn)
+      .filter((value): value is PlainDate => value !== null)
+      .sort()[0] ?? null,
     attentionCount: items.length,
     unknownUsageCount: benefits.filter(({ usageState }) => usageState === "unknown").length,
     dueSoonCount: ranked.filter(({ daysRemaining }) => daysRemaining !== null && daysRemaining >= 0 && daysRemaining <= 30).length,
