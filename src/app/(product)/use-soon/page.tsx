@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { PageHeader, StatePill } from "../../../components/app-shell.tsx";
+import { BenefitUsageControl } from "../../../components/benefit-usage-control.tsx";
 import { createSupabaseServerClient } from "../../../server/auth/supabase-server-client.ts";
 import {
   buildUseSoonDashboard,
@@ -84,7 +85,7 @@ async function loadHostedUseSoon(): Promise<{
   }
 }
 
-function HostedUseSoon({ dashboard }: { dashboard: UseSoonDashboardViewModel }) {
+function HostedUseSoon({ dashboard, usageUpdated }: { dashboard: UseSoonDashboardViewModel; usageUpdated: boolean }) {
   const itemCountLabel = dashboard.attentionCount === 1 ? "One benefit deserves" : `${dashboard.attentionCount} benefits deserve`;
   const title = dashboard.attentionCount === 0
     ? "You're caught up on active benefits."
@@ -98,6 +99,8 @@ function HostedUseSoon({ dashboard }: { dashboard: UseSoonDashboardViewModel }) 
         description="Prioritized from your active benefit periods and cumulative manual reports—never from purchase history."
         aside={<StatePill tone="private">Owner-scoped</StatePill>}
       />
+
+      {usageUpdated ? <p className="success-banner" role="status">Benefit usage saved. No purchase or transaction details were collected.</p> : null}
 
       <section className="metric-strip" aria-label="Benefit attention summary">
         <article><span>Needs attention</span><strong>{dashboard.attentionCount}</strong><small>active owner-scoped benefits</small></article>
@@ -134,7 +137,16 @@ function HostedUseSoon({ dashboard }: { dashboard: UseSoonDashboardViewModel }) 
                 </div>
                 <div className="attention-action">
                   <strong>{item.valueLabel}</strong>
-                  <Link className="text-link" href={item.href}>{item.actionLabel} <span aria-hidden="true">→</span></Link>
+                  {item.actionLabel === "Report usage" ? (
+                    <BenefitUsageControl
+                      allowance={item.allowance}
+                      benefitName={item.title}
+                      benefitPeriodId={item.id}
+                      cardId={item.cardId}
+                      currentTotal={item.usedAmount}
+                      returnTo="/use-soon"
+                    />
+                  ) : <Link className="text-link" href={item.href}>{item.actionLabel} <span aria-hidden="true">→</span></Link>}
                 </div>
               </article>
             ))}
@@ -145,10 +157,10 @@ function HostedUseSoon({ dashboard }: { dashboard: UseSoonDashboardViewModel }) 
   );
 }
 
-export default async function UseSoonPage() {
+export default async function UseSoonPage({ searchParams }: { searchParams: Promise<{ usage?: string | string[] }> }) {
   if (process.env.APP_ENV === "local") return <LocalUseSoonPreview />;
 
-  const { dashboard, unavailable } = await loadHostedUseSoon();
+  const [{ dashboard, unavailable }, query] = await Promise.all([loadHostedUseSoon(), searchParams]);
   if (unavailable || dashboard === null) {
     return (
       <div className="page-stack">
@@ -167,5 +179,5 @@ export default async function UseSoonPage() {
     );
   }
 
-  return <HostedUseSoon dashboard={dashboard} />;
+  return <HostedUseSoon dashboard={dashboard} usageUpdated={query.usage === "updated"} />;
 }

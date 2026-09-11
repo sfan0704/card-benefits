@@ -39,6 +39,7 @@ export interface UseSoonBenefitSummary {
 
 export interface UseSoonBenefitItemViewModel {
   id: string;
+  cardId: string;
   tone: UseSoonAttentionTone;
   eyebrow: string;
   title: string;
@@ -49,6 +50,8 @@ export interface UseSoonBenefitItemViewModel {
   actionLabel: string;
   href: string;
   knowledge: "confirmed" | "unknown";
+  allowance: DecimalString;
+  usedAmount: DecimalString | null;
 }
 
 export interface UseSoonDashboardViewModel {
@@ -311,6 +314,7 @@ export function buildUseSoonDashboard(
 
     return {
       id: benefit.periodId,
+      cardId: benefit.cardId,
       tone,
       eyebrow,
       title: benefit.benefitName,
@@ -321,6 +325,8 @@ export function buildUseSoonDashboard(
       actionLabel: needsEnrollment ? "Update enrollment" : "Report usage",
       href: `/cards/${benefit.cardId}`,
       knowledge: isUnknown || benefit.enrollmentState === "unknown" ? "unknown" : "confirmed",
+      allowance: benefit.allowance,
+      usedAmount: benefit.usedAmount,
     };
   });
 

@@ -22,7 +22,10 @@ function formText(formData: FormData, name: string): string | null {
 export async function reportBenefitUsageTotal(formData: FormData): Promise<never> {
   const cardId = formText(formData, "cardId") ?? "";
   const benefitPeriodId = formText(formData, "benefitPeriodId") ?? "";
-  const returnPath = UUID_PATTERN.test(cardId) ? `/cards/${cardId}` : "/cards";
+  const requestedReturnPath = formText(formData, "returnTo");
+  const returnPath = requestedReturnPath === "/use-soon"
+    ? requestedReturnPath
+    : UUID_PATTERN.test(cardId) ? `/cards/${cardId}` : "/cards";
 
   try {
     const client = await createSupabaseServerClient(process.env, false);
