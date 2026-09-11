@@ -104,6 +104,8 @@ begin
     where report.period_id = listed_benefit.period_id
       and report.last_reported_on = current_date
       and report.last_reported_at is not null
+      and report.provenance = 'user_reported'
+      and report.confidence = 'confirmed'
   ) then
     raise exception 'Latest owner usage report metadata was not returned';
   end if;

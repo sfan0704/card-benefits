@@ -5,6 +5,7 @@ import { addDays, parsePlainDate, type PlainDate } from "../../domain/shared/pla
 import { rankUseSoonActions, type UseSoonReason } from "../../domain/use-soon/prioritize.ts";
 import { isUsageReportStale } from "../../domain/benefits/report-freshness.ts";
 import { listCurrentUserBenefitUsageReports } from "../benefits/usage-report-adapter.ts";
+import type { UsageProvenance } from "../../domain/benefits/usage-provenance.ts";
 
 export type UseSoonBenefitUsageState = "unknown" | "unused" | "partial";
 export type UseSoonBenefitUnit = "currency" | "points" | "uses";
@@ -39,6 +40,7 @@ export interface UseSoonBenefitSummary {
   catalogNextVerificationOn: PlainDate | null;
   lastReportedOn: PlainDate | null;
   lastReportedAt: string | null;
+  usageProvenance: UsageProvenance | null;
 }
 
 export interface UseSoonBenefitItemViewModel {
@@ -57,6 +59,7 @@ export interface UseSoonBenefitItemViewModel {
   allowance: DecimalString;
   usedAmount: DecimalString | null;
   lastReportedAt: string | null;
+  usageProvenance: UsageProvenance | null;
 }
 
 export interface UseSoonDashboardViewModel {
@@ -221,6 +224,7 @@ function parseUseSoonBenefit(value: unknown): UseSoonBenefitSummary {
     catalogNextVerificationOn: value.catalog_next_verification_on,
     lastReportedOn: null,
     lastReportedAt: null,
+    usageProvenance: null,
   };
 }
 
@@ -235,7 +239,7 @@ export async function listCurrentUserUseSoonBenefits(
     if (error || !Array.isArray(data)) throw new Error("LIST_FAILED");
     return data.map(parseUseSoonBenefit).map((benefit) => {
       const report = reports.get(benefit.periodId);
-      return { ...benefit, lastReportedOn: report?.lastReportedOn ?? null, lastReportedAt: report?.lastReportedAt ?? null };
+      return { ...benefit, lastReportedOn: report?.lastReportedOn ?? null, lastReportedAt: report?.lastReportedAt ?? null, usageProvenance: report?.provenance ?? null };
     });
   } catch {
     throw new UseSoonError();
@@ -344,6 +348,7 @@ export function buildUseSoonDashboard(
       allowance: benefit.allowance,
       usedAmount: benefit.usedAmount,
       lastReportedAt: benefit.lastReportedAt,
+      usageProvenance: benefit.usageProvenance,
     };
   });
 

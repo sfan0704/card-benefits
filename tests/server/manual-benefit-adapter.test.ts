@@ -52,7 +52,7 @@ const benefitRow = {
   enrollment_event_count: 1,
 };
 
-const reportRow = { period_id: PERIOD_ID, last_reported_on: "2026-08-15", last_reported_at: "2026-08-15T14:30:00.000Z" };
+const reportRow = { period_id: PERIOD_ID, last_reported_on: "2026-08-15", last_reported_at: "2026-08-15T14:30:00.000Z", provenance: "user_reported", confidence: "confirmed" };
 
 function reportResponse(name: string) {
   return name === "list_current_user_benefit_usage_reports" ? { data: [reportRow], error: null } : null;
@@ -104,6 +104,7 @@ describe("manual benefit usage server adapter", () => {
       enrollmentEventCount: 1,
       lastReportedOn: "2026-08-15",
       lastReportedAt: "2026-08-15T14:30:00.000Z",
+      usageProvenance: "user_reported",
     });
     assert.deepEqual(observedArgs, { input_card_id: CARD_ID });
   });

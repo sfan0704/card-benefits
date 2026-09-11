@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { PageHeader, StatePill } from "../../../components/app-shell.tsx";
 import { BenefitUsageControl } from "../../../components/benefit-usage-control.tsx";
+import { UsageProvenancePill } from "../../../components/usage-provenance-pill.tsx";
 import { reportBenefitUsageTotal } from "../../../server/benefits/actions.ts";
 import { createSupabaseServerClient } from "../../../server/auth/supabase-server-client.ts";
 import {
@@ -134,7 +135,7 @@ function HostedUseSoon({ dashboard, usageUpdated }: { dashboard: UseSoonDashboar
           <div className="stale-report-list">
             {dashboard.staleReports.map((item) => (
               <article key={item.id}>
-                <div><strong>{item.title}</strong><span>{item.cardName}</span>{item.lastReportedAt ? <small>Reported {formatTimestamp(item.lastReportedAt)}</small> : null}</div>
+                <div><strong>{item.title}</strong><span>{item.cardName}</span>{item.lastReportedAt ? <small>Reported {formatTimestamp(item.lastReportedAt)}</small> : null}{item.usageProvenance ? <UsageProvenancePill provenance={item.usageProvenance} /> : null}</div>
                 <form action={reportBenefitUsageTotal}>
                   <input name="cardId" type="hidden" value={item.cardId} />
                   <input name="benefitPeriodId" type="hidden" value={item.id} />

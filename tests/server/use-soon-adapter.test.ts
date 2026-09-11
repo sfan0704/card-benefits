@@ -47,7 +47,7 @@ function benefitRow(overrides: Record<string, unknown> = {}) {
 }
 
 function reportRows(periodIds: string[]) {
-  return periodIds.map((id) => ({ period_id: id, last_reported_on: "2026-08-15", last_reported_at: "2026-08-15T14:30:00.000Z" }));
+  return periodIds.map((id) => ({ period_id: id, last_reported_on: "2026-08-15", last_reported_at: "2026-08-15T14:30:00.000Z", provenance: "user_reported", confidence: "confirmed" }));
 }
 
 function fakeClient(
@@ -106,6 +106,7 @@ describe("owner-scoped Use Soon adapter", () => {
       catalogNextVerificationOn: "2027-08-02",
       lastReportedOn: "2026-08-15",
       lastReportedAt: "2026-08-15T14:30:00.000Z",
+      usageProvenance: "user_reported",
     });
   });
 

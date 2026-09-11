@@ -6,6 +6,7 @@ import {
   normalizeDecimal,
   type DecimalString,
 } from "../../domain/shared/decimal.ts";
+import type { UsageProvenance } from "../../domain/benefits/usage-provenance.ts";
 import { listCurrentUserBenefitUsageReports } from "./usage-report-adapter.ts";
 
 export type ManualBenefitUsageState = "unknown" | "unused" | "partial" | "used" | "skipped" | "unavailable";
@@ -33,6 +34,7 @@ export interface ManualBenefitPeriodSummary {
   enrollmentEventCount: number;
   lastReportedOn: string | null;
   lastReportedAt: string | null;
+  usageProvenance: UsageProvenance | null;
 }
 
 export type ManualBenefitErrorCode = "INVALID_INPUT" | "LIST_FAILED" | "UPDATE_FAILED";
@@ -198,6 +200,7 @@ function parseBenefitPeriod(value: unknown): ManualBenefitPeriodSummary {
     enrollmentEventCount,
     lastReportedOn: null,
     lastReportedAt: null,
+    usageProvenance: null,
   };
 }
 
@@ -227,7 +230,7 @@ export async function listCurrentUserCardBenefits(
     if (error || !Array.isArray(data)) throw new Error("LIST_FAILED");
     return data.map(parseBenefitPeriod).map((benefit) => {
       const report = reports.get(benefit.periodId);
-      return { ...benefit, lastReportedOn: report?.lastReportedOn ?? null, lastReportedAt: report?.lastReportedAt ?? null };
+      return { ...benefit, lastReportedOn: report?.lastReportedOn ?? null, lastReportedAt: report?.lastReportedAt ?? null, usageProvenance: report?.provenance ?? null };
     });
   } catch {
     throw new ManualBenefitError("LIST_FAILED");

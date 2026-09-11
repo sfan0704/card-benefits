@@ -84,6 +84,10 @@ h1, h2, h3, p { margin-top: 0; }
 .stale-report-list article { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
 .stale-report-list article > div { display: grid; gap: 3px; }
 .stale-report-list span, .stale-report-list small { color: var(--muted); }
+.provenance-pill { width: fit-content; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; font-weight: 750; }
+.provenance-issuer-reported { border-color: #76a99a; background: var(--mint); color: var(--deep); }
+.provenance-user-reported { background: var(--paper); color: #4f675e; }
+.provenance-transaction-inferred { border-style: dashed; background: #eef3f8; color: #40566d; }
 .attention-card { display: grid; grid-template-columns: 56px minmax(0, 1fr) 220px; gap: 20px; align-items: center; padding: 21px; border: 1px solid var(--line); border-left-width: 5px; border-radius: 15px; background: var(--paper); }
 .attention-urgent { border-left-color: var(--coral); }
 .attention-soon { border-left-color: var(--blue); }
