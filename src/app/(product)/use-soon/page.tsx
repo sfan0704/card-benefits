@@ -23,10 +23,18 @@ function formatDate(value: string): string {
   }).format(new Date(`${value}T00:00:00Z`));
 }
 
+function formatUsd(value: string): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 2,
+  }).format(Number(value));
+}
+
 function LocalUseSoonPreview() {
   const { overview, useSoon, asOfLabel } = samplePrivatePortfolio;
   return (
-    <div className="page-stack">
+    <div className="page-stack use-soon-page">
       <PageHeader
         eyebrow={`Use Soon · ${asOfLabel}`}
         title="Four things deserve your attention."
@@ -34,11 +42,9 @@ function LocalUseSoonPreview() {
         aside={<StatePill tone="private">Manual-first</StatePill>}
       />
 
-      <section className="metric-strip" aria-label="Portfolio summary">
-        <article><span>Needs attention</span><strong>{overview.attentionCount}</strong><small>ordered by urgency</small></article>
-        <article><span>Confirmed remaining</span><strong>{overview.confirmedRemainingLabel}</strong><small>face value, not cash earned</small></article>
-        <article><span>Usage unknown</span><strong>{overview.unknownUsageCount}</strong><small>kept separate from unused</small></article>
-        <article><span>Next deadline</span><strong>{overview.nextDeadlineLabel}</strong><small>enrollment checkpoint</small></article>
+      <section className="use-soon-summary" aria-label="Portfolio benefit value">
+        <div><span>Unclaimed benefit value</span><strong>{overview.confirmedRemainingLabel}</strong><small>confirmed face value, not cash earned</small></div>
+        <p><strong>Nearest deadline</strong><span>{overview.nextDeadlineLabel}</span></p>
       </section>
 
       <section className="section-stack" aria-labelledby="attention-heading">
@@ -92,7 +98,7 @@ function HostedUseSoon({ dashboard, usageUpdated }: { dashboard: UseSoonDashboar
     : `${itemCountLabel} your attention.`;
 
   return (
-    <div className="page-stack">
+    <div className="page-stack use-soon-page">
       <PageHeader
         eyebrow={`Use Soon · ${formatDate(dashboard.asOf)}`}
         title={title}
@@ -102,11 +108,16 @@ function HostedUseSoon({ dashboard, usageUpdated }: { dashboard: UseSoonDashboar
 
       {usageUpdated ? <p className="success-banner" role="status">Benefit usage saved. No purchase or transaction details were collected.</p> : null}
 
-      <section className="metric-strip" aria-label="Benefit attention summary">
-        <article><span>Needs attention</span><strong>{dashboard.attentionCount}</strong><small>active owner-scoped benefits</small></article>
-        <article><span>Due within 30 days</span><strong>{dashboard.dueSoonCount}</strong><small>based on period deadlines</small></article>
-        <article><span>Usage unknown</span><strong>{dashboard.unknownUsageCount}</strong><small>never assumed unused</small></article>
-        <article><span>Enrollment setup</span><strong>{dashboard.enrollmentAttentionCount}</strong><small>required enrollment stays visible</small></article>
+      <section className="use-soon-summary" aria-label="Portfolio benefit value">
+        <div>
+          <span>Unclaimed benefit value</span>
+          <strong>Up to {formatUsd(dashboard.unclaimedUsdTotal)}</strong>
+          <small>USD face value; unknown usage is included at full allowance</small>
+        </div>
+        <p>
+          <strong>Nearest deadline</strong>
+          <span>{dashboard.nearestDeadline === null ? "No fixed deadline" : formatDate(dashboard.nearestDeadline)}</span>
+        </p>
       </section>
 
       {dashboard.items.length === 0 ? (
@@ -163,7 +174,7 @@ export default async function UseSoonPage({ searchParams }: { searchParams: Prom
   const [{ dashboard, unavailable }, query] = await Promise.all([loadHostedUseSoon(), searchParams]);
   if (unavailable || dashboard === null) {
     return (
-      <div className="page-stack">
+      <div className="page-stack use-soon-page">
         <PageHeader
           eyebrow="Use Soon"
           title="Benefit attention is temporarily unavailable."
