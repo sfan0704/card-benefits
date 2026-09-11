@@ -52,6 +52,12 @@ const benefitRow = {
   enrollment_event_count: 1,
 };
 
+const reportRow = { period_id: PERIOD_ID, last_reported_on: "2026-08-15", last_reported_at: "2026-08-15T14:30:00.000Z" };
+
+function reportResponse(name: string) {
+  return name === "list_current_user_benefit_usage_reports" ? { data: [reportRow], error: null } : null;
+}
+
 describe("manual benefit usage server adapter", () => {
   it("normalizes a cumulative decimal total and rejects ambiguous input", () => {
     assert.equal(normalizeReportedBenefitTotal(" 8.330 "), "8.33");
@@ -68,6 +74,8 @@ describe("manual benefit usage server adapter", () => {
   it("lists a well-formed owner-scoped benefit without accepting an owner id", async () => {
     let observedArgs: Record<string, unknown> | undefined;
     const client = fakeClient(async (name, args) => {
+      const report = reportResponse(name);
+      if (report) return report;
       assert.equal(name, "list_current_user_card_benefits");
       observedArgs = args;
       return { data: [benefitRow], error: null };
@@ -94,6 +102,8 @@ describe("manual benefit usage server adapter", () => {
       enrollmentRequired: true,
       enrollmentState: "not_enrolled",
       enrollmentEventCount: 1,
+      lastReportedOn: "2026-08-15",
+      lastReportedAt: "2026-08-15T14:30:00.000Z",
     });
     assert.deepEqual(observedArgs, { input_card_id: CARD_ID });
   });
@@ -117,7 +127,7 @@ describe("manual benefit usage server adapter", () => {
   });
 
   it("keeps unknown distinct from a confirmed zero total", async () => {
-    const client = fakeClient(async () => ({
+    const client = fakeClient(async (name) => name === "list_current_user_benefit_usage_reports" ? { data: [reportRow], error: null } : ({
       data: [
         { ...benefitRow, usage_state: "unknown", used_amount: null, remaining_amount: null, event_count: "0" },
         { ...benefitRow, period_id: EVENT_ID, usage_state: "unused", used_amount: 0, remaining_amount: 25 },
@@ -172,7 +182,7 @@ describe("manual benefit usage server adapter", () => {
   });
 
   it("fails closed for malformed rows, direct ids, and RPC failures", async () => {
-    const malformed = fakeClient(async () => ({ data: [{ ...benefitRow, remaining_amount: "99" }], error: null }));
+    const malformed = fakeClient(async (name) => name === "list_current_user_benefit_usage_reports" ? { data: [reportRow], error: null } : ({ data: [{ ...benefitRow, remaining_amount: "99" }], error: null }));
     await assert.rejects(
       listCurrentUserCardBenefits(malformed, CARD_ID),
       (error: unknown) => error instanceof ManualBenefitError && error.code === "LIST_FAILED",

@@ -46,6 +46,10 @@ function benefitRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function reportRows(periodIds: string[]) {
+  return periodIds.map((id) => ({ period_id: id, last_reported_on: "2026-08-15", last_reported_at: "2026-08-15T14:30:00.000Z" }));
+}
+
 function fakeClient(
   handler: (name: string, args: Record<string, unknown> | undefined) => Promise<{ data: unknown; error: unknown }>,
 ): SupabaseClient {
@@ -65,6 +69,7 @@ describe("owner-scoped Use Soon adapter", () => {
   it("lists a narrow benefit queue without accepting an owner id", async () => {
     let observedArgs: Record<string, unknown> | undefined;
     const client = fakeClient(async (name, args) => {
+      if (name === "list_current_user_benefit_usage_reports") return { data: reportRows([periodId("1")]), error: null };
       assert.equal(name, "list_current_user_use_soon_benefits");
       observedArgs = args;
       return { data: [benefitRow()], error: null };
@@ -99,11 +104,14 @@ describe("owner-scoped Use Soon adapter", () => {
       catalogStatus: "verified",
       catalogVerifiedOn: "2026-08-02",
       catalogNextVerificationOn: "2027-08-02",
+      lastReportedOn: "2026-08-15",
+      lastReportedAt: "2026-08-15T14:30:00.000Z",
     });
   });
 
   it("keeps unknown distinct from unused and ranks deadlines deterministically", async () => {
-    const client = fakeClient(async () => ({
+    const ids = [periodId("3"), periodId("2"), periodId("4")];
+    const client = fakeClient(async (name) => name === "list_current_user_benefit_usage_reports" ? { data: reportRows(ids), error: null } : ({
       data: [
         benefitRow({
           period_id: periodId("3"),
@@ -148,7 +156,8 @@ describe("owner-scoped Use Soon adapter", () => {
   });
 
   it("ranks missing enrollment before ordinary expiration urgency", async () => {
-    const client = fakeClient(async () => ({
+    const ids = [periodId("8"), periodId("9")];
+    const client = fakeClient(async (name) => name === "list_current_user_benefit_usage_reports" ? { data: reportRows(ids), error: null } : ({
       data: [
         benefitRow({
           period_id: periodId("8"),
@@ -175,7 +184,7 @@ describe("owner-scoped Use Soon adapter", () => {
   });
 
   it("fails closed for malformed rows, duplicate periods, and RPC errors", async () => {
-    const malformed = fakeClient(async () => ({
+    const malformed = fakeClient(async (name) => name === "list_current_user_benefit_usage_reports" ? { data: reportRows([periodId("1")]), error: null } : ({
       data: [benefitRow({ remaining_amount: "99" })],
       error: null,
     }));
@@ -190,7 +199,7 @@ describe("owner-scoped Use Soon adapter", () => {
       (error: unknown) => error instanceof UseSoonError,
     );
 
-    const validClient = fakeClient(async () => ({ data: [benefitRow()], error: null }));
+    const validClient = fakeClient(async (name) => name === "list_current_user_benefit_usage_reports" ? { data: reportRows([periodId("1")]), error: null } : ({ data: [benefitRow()], error: null }));
     const [benefit] = await listCurrentUserUseSoonBenefits(validClient);
     assert.throws(
       () => buildUseSoonDashboard([benefit!, benefit!], "2026-08-16"),

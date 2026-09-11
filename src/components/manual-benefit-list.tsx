@@ -14,6 +14,10 @@ function formatDate(value: string): string {
   }).format(new Date(`${value}T00:00:00Z`));
 }
 
+function formatTimestamp(value: string): string {
+  return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+}
+
 function formatPeriod(period: ManualBenefitPeriodSummary): string {
   if (period.endsOn === null) return `Since ${formatDate(period.startsOn)}`;
   const lastEligibleDay = new Date(`${period.endsOn}T00:00:00Z`);
@@ -163,7 +167,7 @@ export function ManualBenefitList({
             ) : null}
             <div className="benefit-footer">
               <span>{formatAmount(benefit.allowance, benefit.unit, benefit.currency)} allowance</span>
-              <span>{benefit.eventCount} manual {benefit.eventCount === 1 ? "report" : "reports"}</span>
+              <span>{benefit.lastReportedAt === null ? "No usage report yet" : `Reported ${formatTimestamp(benefit.lastReportedAt)}`}</span>
             </div>
             {benefit.usageState === "skipped" || benefit.usageState === "unavailable" ? (
               <form action={updateBenefitAttentionState} className="benefit-action-form benefit-control-section">

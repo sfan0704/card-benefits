@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDecimals, compareDecimals, normalizeDecimal, type DecimalString } from "../../domain/shared/decimal.ts";
 import { addDays, parsePlainDate, type PlainDate } from "../../domain/shared/plain-date.ts";
 import { rankUseSoonActions, type UseSoonReason } from "../../domain/use-soon/prioritize.ts";
+import { isUsageReportStale } from "../../domain/benefits/report-freshness.ts";
+import { listCurrentUserBenefitUsageReports } from "../benefits/usage-report-adapter.ts";
 
 export type UseSoonBenefitUsageState = "unknown" | "unused" | "partial";
 export type UseSoonBenefitUnit = "currency" | "points" | "uses";
@@ -35,6 +37,8 @@ export interface UseSoonBenefitSummary {
   catalogStatus: UseSoonCatalogStatus;
   catalogVerifiedOn: PlainDate | null;
   catalogNextVerificationOn: PlainDate | null;
+  lastReportedOn: PlainDate | null;
+  lastReportedAt: string | null;
 }
 
 export interface UseSoonBenefitItemViewModel {
@@ -52,6 +56,7 @@ export interface UseSoonBenefitItemViewModel {
   knowledge: "confirmed" | "unknown";
   allowance: DecimalString;
   usedAmount: DecimalString | null;
+  lastReportedAt: string | null;
 }
 
 export interface UseSoonDashboardViewModel {
@@ -64,6 +69,7 @@ export interface UseSoonDashboardViewModel {
   catalogReviewCount: number;
   enrollmentAttentionCount: number;
   items: readonly UseSoonBenefitItemViewModel[];
+  staleReports: readonly UseSoonBenefitItemViewModel[];
 }
 
 export class UseSoonError extends Error {
@@ -213,16 +219,24 @@ function parseUseSoonBenefit(value: unknown): UseSoonBenefitSummary {
     catalogStatus: value.catalog_status as UseSoonCatalogStatus,
     catalogVerifiedOn: value.catalog_verified_on,
     catalogNextVerificationOn: value.catalog_next_verification_on,
+    lastReportedOn: null,
+    lastReportedAt: null,
   };
 }
 
 export async function listCurrentUserUseSoonBenefits(
   client: SupabaseClient,
 ): Promise<readonly UseSoonBenefitSummary[]> {
-  const { data, error } = await client.schema("app").rpc("list_current_user_use_soon_benefits");
-  if (error || !Array.isArray(data)) throw new UseSoonError();
   try {
-    return data.map(parseUseSoonBenefit);
+    const [{ data, error }, reports] = await Promise.all([
+      client.schema("app").rpc("list_current_user_use_soon_benefits"),
+      listCurrentUserBenefitUsageReports(client),
+    ]);
+    if (error || !Array.isArray(data)) throw new Error("LIST_FAILED");
+    return data.map(parseUseSoonBenefit).map((benefit) => {
+      const report = reports.get(benefit.periodId);
+      return { ...benefit, lastReportedOn: report?.lastReportedOn ?? null, lastReportedAt: report?.lastReportedAt ?? null };
+    });
   } catch {
     throw new UseSoonError();
   }
@@ -329,7 +343,13 @@ export function buildUseSoonDashboard(
       knowledge: isUnknown || benefit.enrollmentState === "unknown" ? "unknown" : "confirmed",
       allowance: benefit.allowance,
       usedAmount: benefit.usedAmount,
+      lastReportedAt: benefit.lastReportedAt,
     };
+  });
+
+  const staleReports = items.filter((item) => {
+    const benefit = byId.get(item.id);
+    return benefit !== undefined && isUsageReportStale(benefit, asOf);
   });
 
   return {
@@ -351,5 +371,6 @@ export function buildUseSoonDashboard(
       enrollmentRequired && enrollmentState !== "enrolled"
     )).length,
     items,
+    staleReports,
   };
 }
