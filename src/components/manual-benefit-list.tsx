@@ -1,10 +1,10 @@
 import {
-  reportBenefitUsageTotal,
   updateBenefitAttentionState,
   updateBenefitEnrollment,
 } from "../server/benefits/actions.ts";
 import type { ManualBenefitPeriodSummary } from "../server/benefits/manual-benefit-adapter.ts";
 import { StatePill } from "./app-shell.tsx";
+import { BenefitUsageControl } from "./benefit-usage-control.tsx";
 
 function formatDate(value: string): string {
   return new Intl.DateTimeFormat("en-US", {
@@ -159,25 +159,13 @@ export function ManualBenefitList({
               </form>
             ) : (
               <>
-                <form action={reportBenefitUsageTotal} className="benefit-update-form">
-                  <input name="cardId" type="hidden" value={cardId} />
-                  <input name="benefitPeriodId" type="hidden" value={benefit.periodId} />
-                  <label>
-                    Cumulative amount used
-                    <input
-                      autoComplete="off"
-                      defaultValue={benefit.usedAmount ?? ""}
-                      inputMode="decimal"
-                      maxLength={64}
-                      name="reportedTotal"
-                      pattern="[0-9]+([.][0-9]+)?"
-                      placeholder={benefit.usedAmount === null ? "Enter 0 to confirm unused" : undefined}
-                      required
-                    />
-                  </label>
-                  <button className="button button-secondary" type="submit">Save total</button>
-                  <small>Report only the cumulative credit, points, or uses. Do not enter purchases or merchants.</small>
-                </form>
+                <BenefitUsageControl
+                  allowance={benefit.allowance}
+                  benefitName={benefit.benefitName}
+                  benefitPeriodId={benefit.periodId}
+                  cardId={cardId}
+                  currentTotal={benefit.usedAmount}
+                />
                 <form action={updateBenefitAttentionState} className="benefit-action-form">
                   <input name="cardId" type="hidden" value={cardId} />
                   <input name="benefitPeriodId" type="hidden" value={benefit.periodId} />

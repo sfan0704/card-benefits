@@ -148,6 +148,16 @@ h1, h2, h3, p { margin-top: 0; }
 .benefit-action-form .button { min-height: 36px; padding: 0 12px; }
 .benefit-action-form .text-button { min-height: 36px; }
 .benefit-action-form small, .benefit-control-section > small { flex-basis: 100%; color: var(--muted); font-size: 10px; line-height: 1.45; }
+.usage-choice { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.usage-choice form { margin: 0; }
+.usage-choice > details > summary { list-style: none; cursor: pointer; }
+.usage-choice > details > summary::-webkit-details-marker { display: none; }
+.usage-choice > details[open] { flex-basis: 100%; }
+.usage-partial-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; align-items: end; margin-top: 10px !important; padding: 14px; border-radius: 12px; background: #f4f5f0; }
+.usage-partial-form label { display: grid; gap: 7px; color: #425149; font-size: 12px; font-weight: 750; }
+.usage-partial-form input { width: 100%; min-height: 40px; padding: 0 11px; border: 1px solid #b8c2ba; border-radius: 10px; background: white; color: var(--ink); }
+.usage-partial-form small { grid-column: 1 / -1; color: var(--muted); font-size: 10px; }
+.attention-action .usage-choice { justify-content: flex-end; max-width: 330px; margin-top: 4px; padding-top: 0; border-top: 0; }
 .welcome-offer-panel { display: grid; gap: 18px; }
 .welcome-offer-panel > .progress-track { margin-block: 10px 0; }
 .welcome-offer-form { display: grid; gap: 15px; margin-top: 20px; }

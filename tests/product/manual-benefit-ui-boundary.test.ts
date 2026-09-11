@@ -4,22 +4,23 @@ import { describe, it } from "node:test";
 
 const detailPageSource = readFileSync("src/app/(product)/cards/[cardId]/page.tsx", "utf8");
 const benefitListSource = readFileSync("src/components/manual-benefit-list.tsx", "utf8");
+const usageControlSource = readFileSync("src/components/benefit-usage-control.tsx", "utf8");
 const actionSource = readFileSync("src/server/benefits/actions.ts", "utf8");
 
 describe("manual benefit usage UI boundary", () => {
   it("collects only routing ids, a cumulative total, and explicit benefit states", () => {
     const controlNames = [
-      ...benefitListSource.matchAll(/<(?:input|button)\b[^>]*\bname="([^"]+)"/g),
+      ...`${benefitListSource}\n${usageControlSource}`.matchAll(/<(?:input|button)\b[^>]*\bname="([^"]+)"/g),
     ].map((match) => match[1]);
 
     assert.deepEqual(
       [...new Set(controlNames)].sort(),
-      ["attentionState", "benefitPeriodId", "cardId", "enrollmentState", "reportedTotal"],
+      ["attentionState", "benefitPeriodId", "cardId", "enrollmentState", "reportedTotal", "returnTo"],
     );
   });
 
   it("does not ask for transactions, merchants, balances, or payment-card data", () => {
-    const combined = `${detailPageSource}\n${benefitListSource}\n${actionSource}`.toLowerCase();
+    const combined = `${detailPageSource}\n${benefitListSource}\n${usageControlSource}\n${actionSource}`.toLowerCase();
     for (const prohibitedInput of [
       'name="transaction',
       'name="merchant',
@@ -33,8 +34,8 @@ describe("manual benefit usage UI boundary", () => {
     ]) {
       assert.equal(combined.includes(prohibitedInput), false, `Found prohibited input ${prohibitedInput}`);
     }
-    assert.match(benefitListSource, /cumulative/i);
-    assert.match(benefitListSource, /Do not enter purchases or merchants/);
+    assert.match(usageControlSource, /cumulative/i);
+    assert.match(usageControlSource, /not a purchase or merchant/);
     assert.match(actionSource, /setCurrentUserBenefitEnrollment/);
     assert.match(actionSource, /setCurrentUserBenefitAttentionState/);
   });
