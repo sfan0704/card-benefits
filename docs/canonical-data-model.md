@@ -327,6 +327,14 @@ Append-only ledger attached to a benefit period.
 
 Only `user-reported` is enabled in the transaction-free MVP. The other source values reserve explicit semantics for later reviewed tiers; their presence in the schema does not authorize collection.
 
+#### Usage provenance and conflict policy
+
+Provenance is a three-value field: `issuer_reported`, `user_reported`, or `transaction_inferred`. Resolution is deterministic: issuer-reported wins over user-reported, which wins over transaction-inferred. The latest observation within each source participates. An issuer value may become the displayed effective value without another confirmation because it is the issuer's own tracker state, but a different user report remains visible as a conflict that requires acknowledgement; neither observation is overwritten. Inferred activity never overrides either direct source.
+
+Issuer-reported values are not freshness-exempt. Their observation date uses the same period-scaled freshness window and final-week check as a user report because provider refreshes can fail or lag. Transaction-inferred values also carry their evidence time and confidence. The three visual labels are **Issuer reported**, **You reported**, and **Estimated from activity**; inference is intentionally styled as an estimate rather than confirmation.
+
+The production MVP still creates only `user_reported` events. The expanded database constraint and domain resolver reserve and test the other states but do not expose an ingestion API or authorize transaction access. Enabling either automated source requires the CAR-23/CAR-7 review boundary.
+
 Derived values:
 
 - a new period begins with usage knowledge `unknown`; zero is not inferred from an empty ledger

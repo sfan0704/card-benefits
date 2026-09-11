@@ -6,6 +6,7 @@ import type { ManualBenefitPeriodSummary } from "../server/benefits/manual-benef
 import { addDays, differenceInDays, type PlainDate } from "../domain/shared/plain-date.ts";
 import { StatePill } from "./app-shell.tsx";
 import { BenefitUsageControl } from "./benefit-usage-control.tsx";
+import { UsageProvenancePill } from "./usage-provenance-pill.tsx";
 
 function formatDate(value: string): string {
   return new Intl.DateTimeFormat("en-US", {
@@ -168,6 +169,7 @@ export function ManualBenefitList({
             <div className="benefit-footer">
               <span>{formatAmount(benefit.allowance, benefit.unit, benefit.currency)} allowance</span>
               <span>{benefit.lastReportedAt === null ? "No usage report yet" : `Reported ${formatTimestamp(benefit.lastReportedAt)}`}</span>
+              {benefit.usageProvenance ? <UsageProvenancePill provenance={benefit.usageProvenance} /> : null}
             </div>
             {benefit.usageState === "skipped" || benefit.usageState === "unavailable" ? (
               <form action={updateBenefitAttentionState} className="benefit-action-form benefit-control-section">
