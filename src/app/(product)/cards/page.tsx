@@ -45,6 +45,42 @@ function formatUnclaimed(benefits: readonly ManualBenefitPeriodSummary[]): strin
   return `Up to ${new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(total)}`;
 }
 
+function nearestDeadline(card: PortfolioCard): string | null {
+  return card.benefits
+    .map(({ endsOn }) => endsOn)
+    .filter((value): value is string => value !== null)
+    .sort()[0] ?? null;
+}
+
+function unclaimedUsd(card: PortfolioCard): number {
+  return card.benefits.reduce((sum, benefit) => (
+    benefit.unit === "currency" && benefit.currency === "USD"
+      ? sum + Number(benefit.remainingAmount ?? benefit.allowance)
+      : sum
+  ), 0);
+}
+
+export function sortPortfolioByUrgency(cards: readonly PortfolioCard[]): readonly PortfolioCard[] {
+  return [...cards].sort((left, right) => {
+    const matchDifference = Number(right.benefits.length > 0) - Number(left.benefits.length > 0);
+    if (matchDifference !== 0) return matchDifference;
+
+    const leftDeadline = nearestDeadline(left);
+    const rightDeadline = nearestDeadline(right);
+    if (leftDeadline !== rightDeadline) {
+      if (leftDeadline === null) return 1;
+      if (rightDeadline === null) return -1;
+      return leftDeadline.localeCompare(rightDeadline);
+    }
+
+    const valueDifference = unclaimedUsd(right) - unclaimedUsd(left);
+    if (valueDifference !== 0) return valueDifference;
+
+    return `${left.issuerName}\u0000${left.productName}\u0000${left.id}`
+      .localeCompare(`${right.issuerName}\u0000${right.productName}\u0000${right.id}`);
+  });
+}
+
 function localPreviewCards(): readonly PortfolioCard[] {
   return samplePrivatePortfolio.cards.map((card, index) => ({
     id: card.id,
@@ -90,6 +126,7 @@ async function loadCards(): Promise<{
 
 export default async function CardsPage({ searchParams }: { searchParams: CardsSearchParams }) {
   const [{ cards, localPreview, unavailable }, query] = await Promise.all([loadCards(), searchParams]);
+  const orderedCards = sortPortfolioByUrgency(cards);
   const error = firstValue(query.error);
   const activeCount = cards.filter(({ lifecycleStatus }) => lifecycleStatus === "active").length;
 
@@ -117,6 +154,7 @@ export default async function CardsPage({ searchParams }: { searchParams: CardsS
         <p>
           <strong>{activeCount} active {activeCount === 1 ? "card" : "cards"}</strong>
           <span> · {cards.length} total</span>
+          <span> · Soonest deadline first; unmatched cards last</span>
         </p>
         <details className="manual-card-panel">
           <summary className="button button-secondary">Add a card manually</summary>
@@ -161,7 +199,7 @@ export default async function CardsPage({ searchParams }: { searchParams: CardsS
         </section>
       ) : (
         <section className="card-grid" aria-label="Cards in your portfolio">
-          {cards.map((card, index) => (
+          {orderedCards.map((card, index) => (
             <article className={`portfolio-card card-accent-${(index % 3) + 1}`} key={card.id}>
               <div className="card-topline">
                 <span>{card.issuerName}</span>
