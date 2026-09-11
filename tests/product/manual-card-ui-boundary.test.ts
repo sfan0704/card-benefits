@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 const cardsPageSource = readFileSync("src/app/(product)/cards/page.tsx", "utf8");
+const settingsPageSource = readFileSync("src/app/(product)/settings/page.tsx", "utf8");
 
 describe("manual card UI boundary", () => {
   it("asks only for the approved private card identity fields", () => {
@@ -13,7 +14,8 @@ describe("manual card UI boundary", () => {
   });
 
   it("keeps provider discovery disabled until validation is complete", () => {
-    assert.match(cardsPageSource, /Connect issuer — unavailable/);
-    assert.match(cardsPageSource, /disabled/);
+    assert.doesNotMatch(cardsPageSource, /Connect issuer — unavailable/);
+    assert.match(settingsPageSource, /Connect issuer — unavailable/);
+    assert.match(settingsPageSource, /disabled/);
   });
 });

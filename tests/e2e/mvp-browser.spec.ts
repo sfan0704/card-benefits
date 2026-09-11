@@ -39,7 +39,6 @@ test("renders every primary MVP route without horizontal overflow", async ({ pag
 test("shows the manual portfolio and keeps unknown distinct from unused", async ({ page }) => {
   await page.goto("/cards");
   await expect(page.getByText("3 active cards")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Connect issuer — unavailable" })).toBeDisabled();
 
   await page.getByRole("link", { name: "View Premium Travel" }).click();
   await expect(page).toHaveURL(/\/cards\/example-premium-travel$/);

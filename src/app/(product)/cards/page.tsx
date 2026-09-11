@@ -136,7 +136,6 @@ export default async function CardsPage({ searchParams }: { searchParams: CardsS
         eyebrow="Private portfolio"
         title="Your cards, without the account numbers."
         description="Add cards manually with product identity and dates only. Connected discovery stays unavailable until a metadata-only provider passes validation."
-        aside={<button className="button button-disabled" disabled title="Provider validation is not complete">Connect issuer — unavailable</button>}
       />
 
       {error === "invalid-card" ? (
@@ -208,7 +207,7 @@ export default async function CardsPage({ searchParams }: { searchParams: CardsS
                 </StatePill>
               </div>
               <h2>{card.productName}</h2>
-              <p className="muted">{card.nickname ?? "No nickname"}</p>
+              {card.nickname ? <p className="muted">{card.nickname}</p> : null}
               {card.benefits.length > 0 ? (
                 <dl className="card-stat-grid card-value-grid">
                   <div><dt>Live benefits</dt><dd>{card.benefits.length}</dd></div>
