@@ -135,6 +135,8 @@ h1, h2, h3, p { margin-top: 0; }
 .benefit-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
 .benefit-card { padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); box-shadow: var(--shadow); }
 .benefit-heading h2 { margin: 0; font-family: Georgia, serif; font-size: 24px; font-weight: 500; }
+.deadline-status { width: fit-content; margin: 8px 0 0; color: var(--muted); font-size: 11px; font-weight: 700; }
+.deadline-status-near { padding: 4px 8px; border-radius: 999px; background: #fff0dc; color: #9b4d15; font-weight: 850; }
 .progress-track { height: 9px; margin: 31px 0 10px; border-radius: 999px; background: #e2e5df; overflow: hidden; }
 .progress-track > span { display: block; height: 100%; border-radius: inherit; background: #2f7f67; }
 .progress-unknown { background: repeating-linear-gradient(135deg, #ece8d8 0 8px, #f8f5e8 8px 16px); }
