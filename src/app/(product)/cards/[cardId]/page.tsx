@@ -402,11 +402,11 @@ export default async function CardDetailPage({
         <div className="card-administration-content">
           <section className="settings-card">
             <p className="eyebrow">Private card profile</p>
-            <h2>{card.nickname ?? "No nickname"}</h2>
+            {card.nickname ? <h2>{card.nickname}</h2> : <p className="unset-value">Nickname not set</p>}
             <div className="boundary-table">
-              <div><div><strong>Opening date</strong><p>Used later for welcome-offer and anniversary timing.</p></div><strong>{formatOpenedOn(card.openedOn)}</strong></div>
-              <div><div><strong>Anniversary</strong><p>Stored separately when an annual-fee date differs from opening.</p></div><strong>{formatAnniversary(card)}</strong></div>
-              <div><div><strong>Next annual review</strong><p>Calculated in {card.lifecycleTimezone}; no issuer date is inferred.</p></div><strong>{formatOpenedOn(card.nextReviewOn)}</strong></div>
+              <div><div><strong>Opening date</strong><p>Used later for welcome-offer and anniversary timing.</p></div><span className={card.openedOn === null ? "unset-value" : "populated-value"}>{formatOpenedOn(card.openedOn)}</span></div>
+              <div><div><strong>Anniversary</strong><p>Stored separately when an annual-fee date differs from opening.</p></div><span className={card.anniversaryMonth === null || card.anniversaryDay === null ? "unset-value" : "populated-value"}>{formatAnniversary(card)}</span></div>
+              <div><div><strong>Next annual review</strong><p>Calculated in {card.lifecycleTimezone}; no issuer date is inferred.</p></div><span className={card.nextReviewOn === null ? "unset-value" : "populated-value"}>{formatOpenedOn(card.nextReviewOn)}</span></div>
               <div><div><strong>Identification source</strong><p>Connected discovery remains gated by provider validation.</p></div><strong>{card.identificationSource === "manual" ? "Added manually" : "Confirmed connection"}</strong></div>
               <div><div><strong>Catalog-backed periods</strong><p>The application does not infer benefits from a name alone.</p></div><strong>{benefits.length > 0 ? "Available" : "Not confirmed"}</strong></div>
             </div>

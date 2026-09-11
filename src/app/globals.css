@@ -163,6 +163,8 @@ h1, h2, h3, p { margin-top: 0; }
 .card-administration[open] > summary > span:last-child { font-size: 0; }
 .card-administration[open] > summary > span:last-child::after { content: "Close"; font-size: 12px; }
 .card-administration-content { display: grid; gap: 18px; padding: 0 18px 18px; }
+.unset-value { margin: 0; color: var(--muted); font-size: 12px; font-weight: 500; }
+.populated-value { color: var(--ink); font-size: 13px; font-weight: 800; }
 .usage-choice { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
 .usage-choice form { margin: 0; }
 .usage-choice > details > summary { list-style: none; cursor: pointer; }
