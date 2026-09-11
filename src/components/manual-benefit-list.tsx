@@ -3,6 +3,7 @@ import {
   updateBenefitEnrollment,
 } from "../server/benefits/actions.ts";
 import type { ManualBenefitPeriodSummary } from "../server/benefits/manual-benefit-adapter.ts";
+import { addDays, differenceInDays, type PlainDate } from "../domain/shared/plain-date.ts";
 import { StatePill } from "./app-shell.tsx";
 import { BenefitUsageControl } from "./benefit-usage-control.tsx";
 
@@ -76,14 +77,25 @@ function usageProgress(benefit: ManualBenefitPeriodSummary): number | null {
   return Math.min(100, Math.max(0, (used / allowance) * 100));
 }
 
+function deadlineStatus(period: ManualBenefitPeriodSummary, asOf: PlainDate): { label: string; near: boolean } | null {
+  if (period.endsOn === null) return null;
+  const days = differenceInDays(addDays(period.endsOn, -1), asOf);
+  if (days < 0) return { label: `${Math.abs(days)} days past deadline`, near: true };
+  if (days === 0) return { label: "Due today", near: true };
+  if (days === 1) return { label: "1 day left", near: true };
+  return { label: `${days} days left`, near: days <= 30 };
+}
+
 export function ManualBenefitList({
   cardId,
   benefits,
   unavailable,
+  asOf,
 }: {
   cardId: string;
   benefits: readonly ManualBenefitPeriodSummary[];
   unavailable: boolean;
+  asOf: PlainDate;
 }) {
   if (unavailable) {
     return (
@@ -109,13 +121,18 @@ export function ManualBenefitList({
     <section className="benefit-grid" aria-label="Active benefits">
       {benefits.map((benefit) => {
         const progress = usageProgress(benefit);
+        const deadline = deadlineStatus(benefit, asOf);
         const stateTone = benefit.usageState === "skipped" || benefit.usageState === "unavailable"
           ? "review"
           : benefit.usedAmount === null ? "unknown" : "private";
         return (
           <article className="benefit-card" key={benefit.periodId}>
             <div className="benefit-heading">
-              <div><p className="eyebrow">{formatPeriod(benefit)}</p><h2>{benefit.benefitName}</h2></div>
+              <div>
+                <p className="eyebrow">{formatPeriod(benefit)}</p>
+                <h2>{benefit.benefitName}</h2>
+                {deadline ? <p className={`deadline-status${deadline.near ? " deadline-status-near" : ""}`}>{deadline.label}</p> : null}
+              </div>
               <StatePill tone={stateTone}>{usageStateLabel(benefit.usageState)}</StatePill>
             </div>
             <div className={`progress-track${progress === null ? " progress-unknown" : ""}`} aria-label={usageLabel(benefit)}>

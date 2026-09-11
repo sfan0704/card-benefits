@@ -55,6 +55,10 @@ function firstValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
+function utcToday(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 function formatOpenedOn(openedOn: string | null): string {
   if (openedOn === null) return "Not set";
   return new Intl.DateTimeFormat("en-US", {
@@ -391,7 +395,7 @@ export default async function CardDetailPage({
       />
 
       {card.lifecycleStatus === "active" ? (
-        <ManualBenefitList cardId={card.id} benefits={benefits} unavailable={benefitsUnavailable} />
+        <ManualBenefitList asOf={utcToday()} cardId={card.id} benefits={benefits} unavailable={benefitsUnavailable} />
       ) : null}
 
       <details className="card-administration" open={administrativeUpdate}>
