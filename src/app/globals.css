@@ -148,6 +148,15 @@ h1, h2, h3, p { margin-top: 0; }
 .benefit-action-form .button { min-height: 36px; padding: 0 12px; }
 .benefit-action-form .text-button { min-height: 36px; }
 .benefit-action-form small, .benefit-control-section > small { flex-basis: 100%; color: var(--muted); font-size: 10px; line-height: 1.45; }
+.card-administration { border: 1px solid var(--line); border-radius: 16px; background: #f7f7f2; }
+.card-administration > summary { display: flex; justify-content: space-between; gap: 18px; align-items: center; padding: 18px 20px; color: #25463c; cursor: pointer; list-style: none; }
+.card-administration > summary::-webkit-details-marker { display: none; }
+.card-administration > summary > span:first-child { display: grid; gap: 4px; }
+.card-administration > summary small { color: var(--muted); font-size: 11px; font-weight: 500; }
+.card-administration > summary > span:last-child { color: #185f4c; font-size: 12px; font-weight: 800; }
+.card-administration[open] > summary > span:last-child { font-size: 0; }
+.card-administration[open] > summary > span:last-child::after { content: "Close"; font-size: 12px; }
+.card-administration-content { display: grid; gap: 18px; padding: 0 18px 18px; }
 .usage-choice { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
 .usage-choice form { margin: 0; }
 .usage-choice > details > summary { list-style: none; cursor: pointer; }
