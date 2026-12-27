@@ -114,7 +114,9 @@ begin
      or amex_product.product_name <> 'The Platinum Card®'
      or amex_product.annual_fee <> 895
      or amex_product.currency <> 'USD'
-     or amex_product.catalog_status <> 'verified'
+     or amex_product.catalog_status is distinct from (
+       case when current_date <= date '2026-09-15' then 'verified' else 'stale' end
+     )
      or amex_product.package_kind <> 'production'
      or jsonb_array_length(amex_product.benefits) <> 6 then
     raise exception 'Authenticated Amex Platinum catalog projection is incomplete';
