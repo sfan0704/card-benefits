@@ -105,7 +105,7 @@ from app.confirm_current_user_card_product(
   '20000000-0000-0000-0000-000000000001'::uuid
 );
 
-do $
+do $$
 begin
   if not exists (
     select 1
@@ -122,7 +122,7 @@ begin
     raise exception 'Owner A did not receive fresh synthetic Best Card evidence';
   end if;
 end
-$;
+$$;
 
 set request.jwt.claims = '{"iss":"https://best-card-test.example/","sub":"best-card-owner-b","role":"authenticated"}';
 
