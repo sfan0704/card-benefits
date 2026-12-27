@@ -74,8 +74,26 @@ begin
 end
 $$;
 
--- Independently exercise the fresh path with the seeded synthetic card.
+-- Independently exercise the fresh path with a disposable synthetic product.
 reset role;
+
+insert into catalog.card_products (id, issuer_id, slug, display_name, network)
+values (
+  'a2500000-0000-4000-8000-000000000004',
+  '10000000-0000-0000-0000-000000000001',
+  'test-best-card', 'Synthetic Best Card', 'Example Network'
+);
+
+insert into catalog.card_product_versions (
+  id, card_product_id, version_label, effective_from, annual_fee, currency,
+  verification_status, verified_at, catalog_package_id, cohort_key, next_verification_on
+)
+values (
+  'a2500000-0000-4000-8000-000000000005',
+  'a2500000-0000-4000-8000-000000000004',
+  'test-best-card', current_date - 1, 0, 'USD', 'verified', statement_timestamp(),
+  '60000000-0000-0000-0000-000000000001', 'public', current_date + 30
+);
 
 insert into catalog.earning_rule_versions (
   id, card_product_version_id, category_key, rule_label, multiplier,
@@ -84,7 +102,7 @@ insert into catalog.earning_rule_versions (
 )
 values (
   'a2500000-0000-4000-8000-000000000003',
-  '30000000-0000-0000-0000-000000000003',
+  'a2500000-0000-4000-8000-000000000005',
   'eligible_flights', 'Synthetic flight rule', 3,
   'example_points', 'calendar_year', 10000, 'Synthetic cap for test coverage.', 'verified',
   statement_timestamp(), current_date + 30, '70000000-0000-0000-0000-000000000001',
@@ -95,14 +113,14 @@ set role authenticated;
 
 select set_config(
   'test.best_card_synthetic',
-  app.add_manual_card('Example Bank', 'Example Rewards Card', 'Owner A synthetic card', current_date - 30)::text,
+  app.add_manual_card('Example Bank', 'Synthetic Best Card', 'Owner A synthetic card', current_date - 30)::text,
   false
 );
 
 select *
 from app.confirm_current_user_card_product(
   current_setting('test.best_card_synthetic')::uuid,
-  '20000000-0000-0000-0000-000000000001'::uuid
+  'a2500000-0000-4000-8000-000000000004'::uuid
 );
 
 do $$
