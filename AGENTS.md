@@ -15,7 +15,7 @@ These instructions apply to people, Codex, Claude and other coding agents. Start
 ## Decision ownership
 
 - Linear is the authority for planned work, decisions and progress. GitHub source, checks and release evidence show what has been implemented and verified.
-- Use the primary Card Benefits conversation for product decisions, technical design, prioritization and review. Begin implementation only after the owner requests it. Delegate implementation to a separate GPT-6.2 Sol (`gpt-6.2-sol`) subthread and report back to the primary conversation. Pause and flag it there if Sol is unavailable.
+- Begin implementation only after the owner requests it. The primary Card Benefits ChatGPT conversation owns product decisions, technical design, prioritization and review. In that conversation, route authorized implementation to a separate GPT-6.2 Sol (`gpt-6.2-sol`) subthread and pause there if Sol is unavailable. The delegated worker implements the assigned scope and reports back to the primary conversation.
 - Keep product and technical design distinct. Keep the relevant contract and runbook accurate in the PR that changes behavior. Date target-state changes and record them in the [change history](docs/target-state-changelog.md).
 - Favor personal utility, deterministic results, minimal dependencies and low operating costs. Preserve unrelated work and use one Linear branch and one focused PR per issue.
 
