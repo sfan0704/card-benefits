@@ -181,12 +181,12 @@ begin
   from app.list_current_user_downgrade_targets(current_setting('test.car41_source_card_id')::uuid)
   where card_product_id = 'c4100000-0000-4000-8000-000000000002';
 
-  if target.card_product_version_id <> 'c4100000-0000-4000-8000-000000000003'::uuid
+  if target.card_product_version_id is distinct from 'c4100000-0000-4000-8000-000000000003'::uuid
      or target.issuer_name <> 'American Express'
      or target.product_name <> 'CAR-41 Synthetic Green Card'
      or target.annual_fee <> 150
      or target.currency <> 'USD'
-     or target.catalog_status <> 'verified' then
+     or target.catalog_status is distinct from 'verified' then
     raise exception 'Eligible target was not derived from the reviewed catalog';
   end if;
 
