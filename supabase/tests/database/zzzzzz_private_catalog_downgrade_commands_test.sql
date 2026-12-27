@@ -34,22 +34,44 @@ insert into catalog.card_product_versions (
   'c4100000-0000-4000-8000-000000000003',
   'c4100000-0000-4000-8000-000000000002',
   'car-41-current',
-  date '2025-01-01',
+  current_date - 1,
   150,
   'USD',
   'verified',
-  timestamptz '2026-08-22T00:00:00Z',
+  statement_timestamp(),
   'c4100000-0000-4000-8000-000000000001',
   'public',
-  date '2099-01-01'
+  current_date + 30
+) on conflict do nothing;
+
+-- Keep the synthetic target independent of the published source card's freshness.
+insert into catalog.benefit_definitions (id, slug, display_name)
+values (
+  'c4100000-0000-4000-8000-000000000004',
+  'car-41-synthetic-monthly-credit',
+  'CAR-41 Synthetic Monthly Credit'
+) on conflict do nothing;
+
+insert into catalog.benefit_versions (
+  id, benefit_definition_id, version_label, effective_from, allowance, unit, currency,
+  schedule_kind, timezone, instructions, verification_status, verified_at,
+  catalog_package_id, cohort_key, next_verification_on, enrollment_required
+)
+values (
+  'c4100000-0000-4000-8000-000000000005',
+  'c4100000-0000-4000-8000-000000000004',
+  'car-41-current', current_date - 1, 25, 'currency', 'USD',
+  'calendar_month', 'America/New_York', 'Synthetic credit for the tracker downgrade test.',
+  'verified', statement_timestamp(), 'c4100000-0000-4000-8000-000000000001',
+  'public', current_date + 30, true
 ) on conflict do nothing;
 
 insert into catalog.product_version_benefits (
   card_product_version_id, benefit_definition_id, benefit_version_id
 ) values (
   'c4100000-0000-4000-8000-000000000003',
-  'e41ca434-e803-585f-be72-3d231f9d05e5',
-  '3ca42afa-5b74-565d-b335-17f5798116ac'
+  'c4100000-0000-4000-8000-000000000004',
+  'c4100000-0000-4000-8000-000000000005'
 ) on conflict do nothing;
 
 insert into app_private.users (id)
@@ -159,12 +181,12 @@ begin
   from app.list_current_user_downgrade_targets(current_setting('test.car41_source_card_id')::uuid)
   where card_product_id = 'c4100000-0000-4000-8000-000000000002';
 
-  if target.card_product_version_id <> 'c4100000-0000-4000-8000-000000000003'::uuid
+  if target.card_product_version_id is distinct from 'c4100000-0000-4000-8000-000000000003'::uuid
      or target.issuer_name <> 'American Express'
      or target.product_name <> 'CAR-41 Synthetic Green Card'
      or target.annual_fee <> 150
      or target.currency <> 'USD'
-     or target.catalog_status <> 'verified' then
+     or target.catalog_status is distinct from 'verified' then
     raise exception 'Eligible target was not derived from the reviewed catalog';
   end if;
 

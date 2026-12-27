@@ -43,6 +43,23 @@ from app.confirm_current_user_card_product(
   'bbac3b88-3d98-5748-8de9-be255c7b86ab'::uuid
 );
 
+-- Give retry testing an upcoming period even on the final day of a calendar cycle.
+reset role;
+
+insert into app.benefit_periods (
+  id, owner_user_id, user_card_id, benefit_version_id, starts_on, ends_on,
+  allowance, unit, currency, timezone
+)
+values (
+  'a4200000-0000-4000-8000-000000000003',
+  'a4200000-0000-4000-8000-000000000001',
+  current_setting('test.car42_card_id')::uuid,
+  '50000000-0000-0000-0000-000000000001',
+  current_date - 1, current_date + 20, 25, 'currency', 'USD', 'America/New_York'
+);
+
+set role authenticated;
+
 select set_config(
   'test.car42_offer_id',
   app.create_current_user_welcome_offer(
@@ -133,13 +150,18 @@ begin
     raise exception 'Snoozed reminder state was not projected';
   end if;
 
-  select reminder_id into benefit_id
-  from app.list_current_user_reminders()
-  where reason = 'benefit_expiration'
-    and delivery_attempt_count = 0
-  order by due_on desc
-  limit 1;
-  if benefit_id is null or app.configure_current_user_reminder(benefit_id, 365, true) <> 1 then
+  select occurrence.reminder_id into benefit_id
+  from app.list_current_user_reminders() as occurrence
+  join app.reminders as reminder on reminder.id = occurrence.reminder_id
+  where reminder.target_ref = 'a4200000-0000-4000-8000-000000000003'
+    and occurrence.reason = 'benefit_expiration'
+    and occurrence.occurrence_state = 'upcoming'
+    and occurrence.delivery_attempt_count = 0;
+  if benefit_id is null or app.configure_current_user_reminder(benefit_id, 365, true) <> 1
+     or not exists (
+       select 1 from app.list_current_user_reminders()
+       where reminder_id = benefit_id and occurrence_state = 'due'
+     ) then
     raise exception 'A future benefit reminder could not be made due for retry testing';
   end if;
   perform set_config('test.car42_failed_id', benefit_id::text, false);

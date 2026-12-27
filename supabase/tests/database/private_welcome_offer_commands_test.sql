@@ -3,11 +3,18 @@
 set role authenticated;
 set request.jwt.claims = '{"iss":"https://identity.example/","sub":"auth0|user-a","role":"authenticated"}';
 
+-- Keep the offer active relative to the clock used by the projection.
+select set_config(
+  'test.car37_today',
+  (statement_timestamp() at time zone 'America/New_York')::date::text,
+  false
+);
+
 select app.add_manual_card(
   'CAR-37 Test Issuer',
   'CAR-37 Private Welcome Card',
   'CAR-37 owner card',
-  '2026-08-01'
+  current_setting('test.car37_today')::date - 90
 ) as card_id
 \gset car37_
 
@@ -15,8 +22,8 @@ select set_config('test.car37_card_id', :'car37_card_id', false);
 
 select app.create_current_user_welcome_offer(
   current_setting('test.car37_card_id')::uuid,
-  '2026-08-01',
-  '2026-10-31',
+  current_setting('test.car37_today')::date - 90,
+  current_setting('test.car37_today')::date + 30,
   5000,
   80000,
   'Points',
@@ -48,8 +55,8 @@ begin
   begin
     perform app.create_current_user_welcome_offer(
       current_setting('test.car37_card_id')::uuid,
-      '2026-08-01',
-      '2026-10-31',
+      current_setting('test.car37_today')::date - 90,
+      current_setting('test.car37_today')::date + 30,
       1000,
       10000,
       'points',
@@ -63,8 +70,8 @@ begin
   begin
     perform app.create_current_user_welcome_offer(
       current_setting('test.car37_card_id')::uuid,
-      '2026-08-02',
-      '2026-08-01',
+      current_setting('test.car37_today')::date - 89,
+      current_setting('test.car37_today')::date - 90,
       1000,
       10000,
       'points',
@@ -112,8 +119,8 @@ begin
 
   if app.correct_current_user_welcome_offer_terms(
     current_setting('test.car37_offer_id')::uuid,
-    '2026-08-01',
-    '2026-11-15',
+    current_setting('test.car37_today')::date - 90,
+    current_setting('test.car37_today')::date + 45,
     4000,
     90000,
     'miles',
@@ -123,8 +130,8 @@ begin
   end if;
   if app.correct_current_user_welcome_offer_terms(
     current_setting('test.car37_offer_id')::uuid,
-    '2026-08-01',
-    '2026-11-15',
+    current_setting('test.car37_today')::date - 90,
+    current_setting('test.car37_today')::date + 45,
     4000,
     90000,
     'miles',
@@ -137,7 +144,7 @@ begin
     select 1
     from app.get_current_user_card_welcome_offer(current_setting('test.car37_card_id')::uuid) as offer
     where offer.spend_target = 4000
-      and offer.deadline = '2026-11-15'
+      and offer.deadline = current_setting('test.car37_today')::date + 45
       and offer.reward_amount = 90000
       and offer.reward_unit = 'miles'
       and offer.timezone = 'America/Los_Angeles'
@@ -152,8 +159,8 @@ begin
   begin
     perform app.correct_current_user_welcome_offer_terms(
       current_setting('test.car37_offer_id')::uuid,
-      current_date + 1,
-      current_date + 30,
+      current_setting('test.car37_today')::date + 2,
+      current_setting('test.car37_today')::date + 30,
       4000,
       90000,
       'miles',
@@ -223,8 +230,8 @@ begin
   begin
     perform app.correct_current_user_welcome_offer_terms(
       current_setting('test.car37_offer_id')::uuid,
-      '2026-08-01',
-      '2026-11-15',
+      current_setting('test.car37_today')::date - 90,
+      current_setting('test.car37_today')::date + 45,
       1,
       1,
       'points',

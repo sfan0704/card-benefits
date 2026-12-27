@@ -52,7 +52,9 @@ begin
      or state.current_catalog_known_recurring_item_count <> 6
      or state.current_catalog_unknown_recurring_item_count <> 0
      or state.current_catalog_one_time_item_count <> 0
-     or state.current_catalog_status <> 'verified' then
+     or state.current_catalog_status is distinct from (
+       case when state.local_today <= date '2026-09-15' then 'verified' else 'stale' end
+     ) then
     raise exception 'Annual-review catalog evidence was not derived from the confirmed reviewed version';
   end if;
 
@@ -92,6 +94,7 @@ begin
   from app.get_current_user_card_annual_review(current_setting('test.car39_card_id')::uuid);
   if state.review_count <> 1
      or state.latest_annual_fee <> 895
+     or state.latest_catalog_status is distinct from 'verified'
      or state.expected_recurring_value <> 1000
      or state.realized_recurring_value <> 800
      or state.first_year_only_value <> 1200
@@ -149,7 +152,7 @@ begin
   begin
     perform app.record_current_user_annual_review(
       current_setting('test.car39_card_id')::uuid,
-      current_date + 1,
+      state.local_today + 1,
       0, 0, 0, 0,
       false, false, false, false,
       null
