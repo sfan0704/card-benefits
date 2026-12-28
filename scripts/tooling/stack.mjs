@@ -134,6 +134,12 @@ function sqlFile(path) {
     "-f", `/tmp/card-validation/${path}`], { stdio: ["ignore", "ignore", "inherit"] });
 }
 
+// Newer pg_dump inserts a random psql guard at each end of the dump.
+export function schemaBaseline(schema, commit) {
+  const ddl = schema.replace(/^\\(?:un)?restrict [^\r\n]*(?:\r?\n|$)/gm, "").trim();
+  return `-- Commit: ${commit}\n${ddl}\n`;
+}
+
 export function databaseChecks(commit) {
   claimStack("database");
   try {
@@ -145,7 +151,7 @@ export function databaseChecks(commit) {
     if (!schema.includes("CREATE SCHEMA app;") || !schema.includes("ROW LEVEL SECURITY")) {
       throw new Error("Schema baseline must include app schema and RLS");
     }
-    writeFileSync(join(directory, "baseline.sql"), `-- Commit: ${commit}\n${schema.replace(/^\\(?:un)?restrict .*\n/gm, "")}\n`);
+    writeFileSync(join(directory, "baseline.sql"), schemaBaseline(schema, commit));
 
     run("docker", ["exec", database, "mkdir", "-p", "/tmp/card-validation/supabase"]);
     run("docker", ["cp", join(root, "supabase/tests"), `${database}:/tmp/card-validation/supabase/tests`]);

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
@@ -10,7 +11,7 @@ import {
 import { claimStack, ownsStack, startStack, stopStack } from "./stack.mjs";
 
 const state = join(stateDir, "review.json");
-const markerName = ".card-benefits-review.json";
+const markerName = "card-benefits-review.json";
 const publicDir = join(root, "public");
 const marker = join(publicDir, markerName);
 const evidence = join(stateDir, "evidence");
@@ -64,7 +65,7 @@ export async function startReview() {
   claimStack("review");
   try {
     const authEnvironment = startStack();
-    const proof = { commit, workspace: workspace.projectId };
+    const proof = { commit, workspace: workspace.projectId, instance: randomUUID() };
     mkdirSync(publicDir, { recursive: true });
     writeFileSync(marker, JSON.stringify(proof), { flag: "wx" });
     const log = openSync(join(stateDir, "review-server.log"), "w", 0o600);
@@ -91,6 +92,7 @@ export async function startReview() {
       processIdentity: processIdentity(child.pid), proof,
     };
     writeFileSync(state, JSON.stringify(record), { mode: 0o600 });
+    if (!record.processIdentity) throw new Error("Review server did not start");
     for (let attempt = 0; attempt < 60; attempt += 1) {
       try {
         await verify(record);
@@ -165,7 +167,7 @@ Commit \`${record.commit}\`
 
 - Desktop and phone screenshots show the synthetic private portfolio.
 - Two separate accounts exercised sign-in, owner isolation, export, deletion request and sign-out.
-- WCAG A/AA accessibility and browser-error assertions passed.
+- No serious or critical WCAG A/AA violations or browser errors were detected on the checked signed-in pages.
 `);
   } catch (error) {
     rmSync(join(directory, "desktop.png"), { force: true });
@@ -176,6 +178,7 @@ Commit \`${record.commit}\`
 
 See the browser step log for the failed assertion. No browser state or screenshots were retained.
 `);
+    try { await stopReview(); } catch (cleanupError) { console.error(`Cleanup failed: ${cleanupError.message}`); }
     throw error;
   }
 }

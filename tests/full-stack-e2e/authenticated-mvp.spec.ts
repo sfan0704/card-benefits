@@ -25,7 +25,7 @@ async function signIn(page: Page, persona: "Alex" | "Blake") {
   await page.goto("/sign-in");
   await page.getByRole("button", { name: `Test as ${persona}` }).click();
   await expect(page).toHaveURL(/\/use-soon$/);
-  await expect(page.getByText("Private account", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You're caught up on active benefits." })).toBeVisible();
 }
 
 test("joins browser, server actions, Auth, RLS, export, and sign-out", async ({ browser, baseURL }) => {
@@ -34,6 +34,7 @@ test("joins browser, server actions, Auth, RLS, export, and sign-out", async ({ 
   const alexContext = await browser.newContext({ ...devices["Desktop Chrome"], baseURL, serviceWorkers: "block" });
   const alex = await restrictedPage(alexContext, baseURL, errors);
   await signIn(alex, "Alex");
+  await expect(alex.getByText("Private account", { exact: true })).toBeVisible();
 
   await alex.goto("/cards");
   await expect(alex.getByRole("heading", { name: "No cards saved yet." })).toBeVisible();
@@ -59,6 +60,7 @@ test("joins browser, server actions, Auth, RLS, export, and sign-out", async ({ 
   const blakeContext = await browser.newContext({ ...devices["Pixel 7"], baseURL, serviceWorkers: "block" });
   const blake = await restrictedPage(blakeContext, baseURL, errors);
   await signIn(blake, "Blake");
+  await expect(blake.getByRole("navigation", { name: "Mobile navigation" })).toBeVisible();
   await blake.goto("/cards");
   await expect(blake.getByRole("heading", { name: "No cards saved yet." })).toBeVisible();
   await expect(blake.getByText("The Platinum Card")).toHaveCount(0);
@@ -94,10 +96,10 @@ test("joins browser, server actions, Auth, RLS, export, and sign-out", async ({ 
   await blake.goto("/cards");
   await expect(blake.getByRole("heading", { name: "No cards saved yet." })).toBeVisible();
 
-  await blake.getByRole("button", { name: "Sign out" }).click();
-  await expect(blake).toHaveURL(/\/sign-in\?signed_out=true$/);
-  await blake.goto("/cards");
-  await expect(blake).toHaveURL(/\/sign-in$/);
+  await alex.getByRole("button", { name: "Sign out" }).click();
+  await expect(alex).toHaveURL(/\/sign-in\?signed_out=true$/);
+  await alex.goto("/cards");
+  await expect(alex).toHaveURL(/\/sign-in$/);
 
   expect(errors).toEqual([]);
   await alexContext.close();

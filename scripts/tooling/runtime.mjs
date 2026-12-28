@@ -43,7 +43,7 @@ export function git(...args) {
 }
 
 export function assertSafeEnvironment() {
-  const applicationVariable = /^(APP_ENV|APP_ORIGIN|DATABASE_URL|POSTGRES_URL.*|PG(?:HOST|PORT|DATABASE|USER|PASSWORD|SERVICE|OPTIONS|SSL.*)|SUPABASE_.*|NEXT_PUBLIC_.*|VERCEL(?:_.*)?|ALLOW_LOCAL_.*|FULL_STACK_TEST_PASSWORD|GOOGLE_(?:CLIENT|OAUTH).*|PLAID_.*|AKOYA_.*|MX_(?:API|CLIENT).*|NODE_ENV|NODE_OPTIONS)$/;
+  const applicationVariable = /^(APP_ENV|APP_ORIGIN|DATABASE_URL|POSTGRES_URL.*|PG(?:HOST|PORT|DATABASE|USER|PASSWORD|SERVICE|OPTIONS|SSL.*)|SUPABASE_.*|NEXT_PUBLIC_.*|VERCEL(?:_.*)?|ALLOW_LOCAL_.*|FULL_STACK_TEST_PASSWORD|GOOGLE_(?:CLIENT|OAUTH).*|PLAID_.*|AKOYA_.*|MX_(?:API|CLIENT).*|CARD_VALIDATION_REVIEW|CARD_REVIEW_EVIDENCE|NODE_ENV|NODE_OPTIONS)$/;
   const unsafe = Object.keys(process.env).filter((name) => applicationVariable.test(name));
   if (unsafe.length) throw new Error(`Inherited application configuration is forbidden: ${unsafe.join(", ")}`);
   if (readdirSync(root).some((name) => /^\.env(?:$|\.)/.test(name) && name !== ".env.example")) {

@@ -79,4 +79,4 @@ jobs:
           test -z "$(docker ps -aq --filter "name=_${project_id}$")"
           test -z "$(docker network ls -q --filter "name=^supabase_network_${project_id}$")"
           test ! -e .workspace/review.json
-          test ! -e public/.card-benefits-review.json
+          test ! -e public/card-benefits-review.json

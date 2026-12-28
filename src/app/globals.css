@@ -1,6 +1,6 @@
 :root {
   --ink: #16211c;
-  --muted: #667169;
+  --muted: #5e6961;
   --canvas: #f4f4ef;
   --paper: #fffef9;
   --line: #d9ddd5;
@@ -34,7 +34,7 @@ h1, h2, h3, p { margin-top: 0; }
 .privacy-note strong { font-size: 13px; }
 .privacy-note p { margin: 3px 0 0; color: #b9cbc3; font-size: 12px; line-height: 1.45; }
 .privacy-dot { width: 9px; height: 9px; margin-top: 5px; border-radius: 50%; background: var(--acid); box-shadow: 0 0 0 4px rgba(223,255,114,.12); flex: 0 0 auto; }
-.identity-label { margin: 13px 3px 0; color: #8da49b; font-size: 11px; }
+.identity-label { margin: 13px 3px 0; color: #94aba2; font-size: 11px; }
 .identity-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .identity-sign-out { color: #c5d8d0; font-size: 11px; }
 .main-canvas { min-height: 100vh; margin-left: 248px; padding: 48px clamp(28px, 5vw, 76px) 72px; }

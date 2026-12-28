@@ -4,6 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync, exi
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
+import { schemaBaseline } from "../../scripts/tooling/stack.mjs";
 
 const repo = resolve(import.meta.dirname, "../..");
 
@@ -82,7 +83,7 @@ test("review tears the disposable stack down when startup fails before the app s
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /supabase failed \(42\)/);
   assert.equal(existsSync(join(cwd, ".workspace/synthetic-stop")), true);
-  for (const path of [".workspace/stack", ".workspace/review.json", ".workspace/synthetic-network", "public/.card-benefits-review.json"]) {
+  for (const path of [".workspace/stack", ".workspace/review.json", ".workspace/synthetic-network", "public/card-benefits-review.json"]) {
     assert.equal(existsSync(join(cwd, path)), false, path);
   }
 });
@@ -94,4 +95,11 @@ test("review refuses to load checkout dotenv files", (t) => {
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /checkout without application .env files/);
   assert.equal(existsSync(join(cwd, ".workspace")), false);
+});
+
+test("schema baseline removes random psql guards even at end of file", () => {
+  const ddl = "CREATE SCHEMA app;";
+  const head = "1".repeat(40);
+  assert.equal(schemaBaseline(`\\restrict initial-guard\n${ddl}\n\\unrestrict final-guard`, head),
+    `-- Commit: ${head}\n${ddl}\n`);
 });
