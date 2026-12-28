@@ -25,6 +25,6 @@ export default defineConfig({
     url: `${baseURL}/use-soon`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { CI: "false", NEXT_TELEMETRY_DISABLED: "1" },
+    env: { CI: "false", NEXT_TELEMETRY_DISABLED: "1", CARD_VALIDATION_HIDE_DEV_INDICATOR: "1" },
   },
 });

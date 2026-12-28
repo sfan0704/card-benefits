@@ -77,7 +77,13 @@ export async function startReview() {
         cwd: root,
         detached: true,
         stdio: ["ignore", log, log],
-        env: { ...process.env, ...authEnvironment, APP_ORIGIN: appOrigin, NEXT_TELEMETRY_DISABLED: "1" },
+        env: {
+          ...process.env,
+          ...authEnvironment,
+          APP_ORIGIN: appOrigin,
+          NEXT_TELEMETRY_DISABLED: "1",
+          CARD_VALIDATION_HIDE_DEV_INDICATOR: "1",
+        },
       });
     } finally {
       closeSync(log);

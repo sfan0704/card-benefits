@@ -76,6 +76,10 @@ test("joins browser, server actions, Auth, RLS, export, and sign-out", async ({ 
   await expect(alex.getByRole("button", { name: "Sign out" })).toBeVisible();
   await expect(blake.getByRole("button", { name: "Sign out" })).toBeVisible();
   if (evidence) {
+    await expect(alex.getByRole("button", { name: /Next.js Dev Tools/i })).toHaveCount(0);
+    await expect(blake.getByRole("button", { name: /Next.js Dev Tools/i })).toHaveCount(0);
+    await blake.getByRole("navigation", { name: "Mobile navigation" })
+      .getByRole("link", { name: "Soon" }).click({ trial: true });
     await alex.screenshot({ path: join(evidence, "desktop.png"), animations: "disabled" });
     await blake.screenshot({ path: join(evidence, "phone.png"), animations: "disabled" });
   }

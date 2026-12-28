@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  ...(process.env.NODE_ENV === "development" && process.env.CARD_VALIDATION_HIDE_DEV_INDICATOR === "1"
+    ? { devIndicators: false as const }
+    : {}),
   async headers() {
     return [
       {

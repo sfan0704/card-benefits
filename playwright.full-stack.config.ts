@@ -21,6 +21,6 @@ export default defineConfig({
     url: `${appOrigin}/sign-in`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { NEXT_TELEMETRY_DISABLED: "1" },
+    env: { NEXT_TELEMETRY_DISABLED: "1", CARD_VALIDATION_HIDE_DEV_INDICATOR: "1" },
   },
 });
