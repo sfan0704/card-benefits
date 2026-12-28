@@ -17,7 +17,10 @@ const profiles = {
     ["strict types", () => script("typecheck")],
     ["catalog", () => script("catalog:validate")],
   ],
-  unit: [["tests and coverage", coverage]],
+  unit: [
+    ["tests and coverage", coverage],
+    ["disposable release qualification, configuration and rollback", () => run(process.execPath, ["--test", "tests/release/contract.test.mjs"])],
+  ],
   build: [["production build and bundle budget", () => {
     run("npm", ["run", "build"], { env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" } });
     bundleSize();

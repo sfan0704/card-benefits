@@ -1,0 +1,176 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: card-benefits-production
+  cancel-in-progress: false
+
+env:
+  npm_config_ignore_scripts: 'true'
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  qualify:
+    name: Qualify the exact main revision
+    # CAR-153 removes this checked-in stop after both Git promotion paths are off.
+    if: >-
+      false &&
+      vars.RELEASE_AUTOMATION == 'true' &&
+      github.repository == 'sfan0704/card-benefits' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success'
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.qualify.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - id: qualify
+        run: node scripts/release/qualification.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  config:
+    name: Verify production configuration metadata
+    needs: qualify
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.qualify.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/release/hosted.mjs config
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.PRODUCTION_SUPABASE_PUBLISHABLE_KEY }}
+
+  migrate:
+    name: Check drift and apply additive migrations
+    needs: [qualify, config]
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.qualify.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0
+      - run: node scripts/release/database.mjs
+        env:
+          RELEASE_SHA: ${{ needs.qualify.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_POOLER_HOST: ${{ vars.SUPABASE_POOLER_HOST }}
+
+  deploy:
+    name: Deploy the tested build and verify production
+    needs: [qualify, migrate]
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      RELEASE_SHA: ${{ needs.qualify.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install pinned dependencies without lifecycle scripts
+        run: |
+          npm install --global npm@11.21.3 --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts
+          npm install --global vercel@62.2.0 --ignore-scripts --no-audit --no-fund
+      - name: Select the reviewed Vercel project
+        run: |
+          node --input-type=module -e '
+            import { vercelProject, vercelTeam } from "./scripts/release/contract.mjs";
+            import { appendFileSync } from "node:fs";
+            appendFileSync(process.env.GITHUB_ENV, `VERCEL_PROJECT_ID=${vercelProject}\nVERCEL_ORG_ID=${vercelTeam}\n`);
+          '
+      - name: Pull the reviewed production build configuration
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          vercel pull --yes --environment=production --token "$VERCEL_TOKEN"
+          node --env-file=.vercel/.env.production.local scripts/release/hosted.mjs build-config
+      - name: Build the checked-out commit
+        run: vercel build --prod
+      - name: Deploy prebuilt output only if main still matches
+        id: deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          node --input-type=module -e 'import { assertReleaseCheckout } from "./scripts/release/qualification.mjs"; assertReleaseCheckout(process.env.RELEASE_SHA)'
+          vercel deploy --prebuilt --prod --meta "cardBenefitsCommit=$RELEASE_SHA" --token "$VERCEL_TOKEN"
+      - name: Smoke check the live revision and signed-out routes
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: node scripts/release/hosted.mjs smoke
+      - name: Leave guidance if the provider returned a deploy error
+        if: failure() && steps.deploy.outcome == 'failure'
+        run: |
+          node --input-type=module -e '
+            import { appendFileSync } from "node:fs";
+            import { rollbackGuidance } from "./scripts/release/contract.mjs";
+            appendFileSync(process.env.GITHUB_STEP_SUMMARY, rollbackGuidance(process.env.RELEASE_SHA));
+          '
+
+  tag:
+    name: Tag the verified production release
+    needs: [qualify, deploy]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.qualify.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Record the exact verified commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ needs.qualify.outputs.sha }}
+        run: |
+          tag="$(node --input-type=module -e 'import { releaseTag } from "./scripts/release/contract.mjs"; console.log(releaseTag(process.env.RELEASE_SHA))')"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$RELEASE_SHA" --title "$tag" --generate-notes
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')" = "$RELEASE_SHA"

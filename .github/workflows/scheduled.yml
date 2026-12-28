@@ -1,0 +1,44 @@
+name: Weekly database maintenance
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: card-benefits-database-maintenance
+  cancel-in-progress: false
+
+jobs:
+  maintenance:
+    name: Check connectivity and retain a schema inventory
+    # CAR-153 removes this checked-in stop after both Git promotion paths are off.
+    if: >-
+      false &&
+      vars.RELEASE_AUTOMATION == 'true' &&
+      github.repository == 'sfan0704/card-benefits' &&
+      github.ref == 'refs/heads/main'
+    environment: maintenance
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Read health and structural catalog metadata
+        run: node scripts/release/maintenance.mjs
+        env:
+          MAINTENANCE_DB_PASSWORD: ${{ secrets.MAINTENANCE_DB_PASSWORD }}
+          SUPABASE_POOLER_HOST: ${{ vars.SUPABASE_POOLER_HOST }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintenance-schema-${{ github.sha }}
+          path: maintenance-schema.json
+          if-no-files-found: error
+          retention-days: 14
