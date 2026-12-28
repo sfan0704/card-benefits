@@ -1,0 +1,14 @@
+[
+  "src/app/(product)/settings/export/route.ts",
+  "src/app/auth/callback/route.ts",
+  "src/proxy.ts",
+  "src/server/account/actions.ts",
+  "src/server/auth/actions.ts",
+  "src/server/auth/require-private-session.ts",
+  "src/server/auth/supabase-server-client.ts",
+  "src/server/benefits/actions.ts",
+  "src/server/catalog/actions.ts",
+  "src/server/lifecycle/actions.ts",
+  "src/server/portfolio/actions.ts",
+  "src/server/reminders/actions.ts"
+]

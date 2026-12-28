@@ -1,4 +1,23 @@
-import { expect, test, type Page } from "@playwright/test";
+import { join } from "node:path";
+import { devices, expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expectAccessible } from "../e2e/accessibility.ts";
+
+async function restrictedPage(context: BrowserContext, origin: string, errors: string[]) {
+  await context.route("**/*", async (route) => {
+    if (new URL(route.request().url()).origin === origin) {
+      await route.continue();
+    } else {
+      errors.push("unexpected off-origin browser request");
+      await route.abort();
+    }
+  });
+  const page = await context.newPage();
+  page.on("pageerror", () => errors.push("uncaught page exception"));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push("browser console error");
+  });
+  return page;
+}
 
 test.setTimeout(90_000);
 
@@ -6,13 +25,16 @@ async function signIn(page: Page, persona: "Alex" | "Blake") {
   await page.goto("/sign-in");
   await page.getByRole("button", { name: `Test as ${persona}` }).click();
   await expect(page).toHaveURL(/\/use-soon$/);
-  await expect(page.getByText("Private account", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You're caught up on active benefits." })).toBeVisible();
 }
 
-test("joins browser, server actions, Auth, RLS, export, and sign-out", async ({ browser }) => {
-  const alexContext = await browser.newContext();
-  const alex = await alexContext.newPage();
+test("joins browser, server actions, Auth, RLS, export, and sign-out", async ({ browser, baseURL }) => {
+  const errors: string[] = [];
+  if (!baseURL) throw new Error("Expected an isolated loopback browser origin");
+  const alexContext = await browser.newContext({ ...devices["Desktop Chrome"], baseURL, serviceWorkers: "block" });
+  const alex = await restrictedPage(alexContext, baseURL, errors);
   await signIn(alex, "Alex");
+  await expect(alex.getByText("Private account", { exact: true })).toBeVisible();
 
   await alex.goto("/cards");
   await expect(alex.getByRole("heading", { name: "No cards saved yet." })).toBeVisible();
@@ -35,15 +57,39 @@ test("joins browser, server actions, Auth, RLS, export, and sign-out", async ({ 
   await expect(alex.getByText("5 points / $1").first()).toBeVisible();
   await expect(alex.getByText(/No purchase or merchant is collected/)).toBeVisible();
 
-  const blakeContext = await browser.newContext();
-  const blake = await blakeContext.newPage();
+  const blakeContext = await browser.newContext({ ...devices["Pixel 7"], baseURL, serviceWorkers: "block" });
+  const blake = await restrictedPage(blakeContext, baseURL, errors);
   await signIn(blake, "Blake");
+  await expect(blake.getByRole("navigation", { name: "Mobile navigation" })).toBeVisible();
   await blake.goto("/cards");
   await expect(blake.getByRole("heading", { name: "No cards saved yet." })).toBeVisible();
   await expect(blake.getByText("The Platinum Card")).toHaveCount(0);
   await blake.goto("/best-card?category=prepaid_amex_travel_hotels&pointValue=0.01&capStatus=unknown");
   await expect(blake.getByRole("heading", { level: 2, name: "Alex Platinum" })).toHaveCount(0);
   await expect(blake.getByText(/Add and catalog-match a supported card/)).toBeVisible();
+
+  await alex.goto("/cards");
+  await blake.goto("/cards");
+  await expectAccessible(alex);
+  await expectAccessible(blake);
+  const evidence = process.env.CARD_REVIEW_EVIDENCE;
+  await expect(alex.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(blake.getByRole("button", { name: "Sign out" })).toBeVisible();
+  if (evidence) {
+    await expect(alex.getByRole("button", { name: /Next.js Dev Tools/i })).toHaveCount(0);
+    await expect(blake.getByRole("button", { name: /Next.js Dev Tools/i })).toHaveCount(0);
+    await blake.getByRole("navigation", { name: "Mobile navigation" })
+      .getByRole("link", { name: "Soon" }).click({ trial: true });
+    await alex.screenshot({ path: join(evidence, "desktop.png"), animations: "disabled" });
+    await blake.screenshot({ path: join(evidence, "phone.png"), animations: "disabled" });
+  }
+
+  await blake.getByRole("button", { name: "Sign out" }).click();
+  await expect(blake).toHaveURL(/\/sign-in\?signed_out=true$/);
+  await blake.goto("/cards");
+  await expect(blake).toHaveURL(/\/sign-in$/);
+  await alex.reload();
+  await expect(alex.getByRole("heading", { name: "The Platinum Card" })).toBeVisible();
 
   const exportResponse = await alexContext.request.get("/settings/export");
   expect(exportResponse.status()).toBe(200);
@@ -60,14 +106,12 @@ test("joins browser, server actions, Auth, RLS, export, and sign-out", async ({ 
   await expect(alex).toHaveURL(/\/settings\?deletion=requested$/);
   await expect(alex.getByText(/Deletion request received/)).toBeVisible();
 
-  await blake.goto("/cards");
-  await expect(blake.getByRole("heading", { name: "No cards saved yet." })).toBeVisible();
+  await alex.getByRole("button", { name: "Sign out" }).click();
+  await expect(alex).toHaveURL(/\/sign-in\?signed_out=true$/);
+  await alex.goto("/cards");
+  await expect(alex).toHaveURL(/\/sign-in$/);
 
-  await blake.getByRole("button", { name: "Sign out" }).click();
-  await expect(blake).toHaveURL(/\/sign-in\?signed_out=true$/);
-  await blake.goto("/cards");
-  await expect(blake).toHaveURL(/\/sign-in$/);
-
+  expect(errors).toEqual([]);
   await alexContext.close();
   await blakeContext.close();
 });

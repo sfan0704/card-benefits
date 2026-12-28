@@ -1,6 +1,6 @@
 :root {
   --ink: #16211c;
-  --muted: #667169;
+  --muted: #5e6961;
   --canvas: #f4f4ef;
   --paper: #fffef9;
   --line: #d9ddd5;
@@ -34,11 +34,11 @@ h1, h2, h3, p { margin-top: 0; }
 .privacy-note strong { font-size: 13px; }
 .privacy-note p { margin: 3px 0 0; color: #b9cbc3; font-size: 12px; line-height: 1.45; }
 .privacy-dot { width: 9px; height: 9px; margin-top: 5px; border-radius: 50%; background: var(--acid); box-shadow: 0 0 0 4px rgba(223,255,114,.12); flex: 0 0 auto; }
-.identity-label { margin: 13px 3px 0; color: #8da49b; font-size: 11px; }
+.identity-label { margin: 13px 3px 0; color: #94aba2; font-size: 11px; }
 .identity-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.identity-sign-out { color: #c5d8d0; font-size: 11px; }
+.side-rail .identity-sign-out { color: #c5d8d0; font-size: 11px; }
 .main-canvas { min-height: 100vh; margin-left: 248px; padding: 48px clamp(28px, 5vw, 76px) 72px; }
-.mobile-nav { display: none; }
+.mobile-nav, .mobile-account-actions { display: none; }
 .page-stack { max-width: 1240px; margin: 0 auto; display: grid; gap: 34px; }
 .page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; padding-bottom: 27px; border-bottom: 1px solid var(--line); }
 .page-header > div:first-child { max-width: 830px; }
@@ -330,6 +330,8 @@ h1, h2, h3, p { margin-top: 0; }
 @media (max-width: 760px) {
   .side-rail { display: none; }
   .main-canvas { margin-left: 0; padding: 28px 18px 102px; }
+  .mobile-account-actions { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+  .mobile-account-actions .identity-sign-out { min-width: 44px; min-height: 44px; color: var(--deep); font-size: 13px; }
   .mobile-nav { position: fixed; inset: auto 10px 10px; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr); padding: 7px; border: 1px solid rgba(255,255,255,.18); border-radius: 17px; background: rgba(23,62,52,.96); color: white; box-shadow: 0 14px 40px rgba(0,0,0,.22); backdrop-filter: blur(13px); }
   .mobile-nav a { display: grid; place-items: center; gap: 3px; min-height: 48px; border-radius: 11px; font-size: 9px; font-weight: 800; }
   .mobile-nav a:hover { background: rgba(255,255,255,.1); }

@@ -21,7 +21,7 @@ export default function PrivacyPage() {
     <main className="privacy-canvas">
       <article className="privacy-card">
         <header className="privacy-header">
-          <Link className="wordmark" href="/sign-in" aria-label="Card Benefits sign in">
+          <Link className="wordmark" href="/sign-in">
             <span className="wordmark-mark" aria-hidden="true">CB</span>
             <span>Card Benefits</span>
           </Link>

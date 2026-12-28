@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectAccessible } from "./accessibility.ts";
 
 const primaryRoutes = [
   { path: "/use-soon", heading: "Four things deserve your attention." },
@@ -58,6 +59,7 @@ test("enforces visible privacy and local-only safety boundaries", async ({ page 
 
   await expect(page.getByRole("heading", { level: 1, name: "Your card benefits, without your financial account history." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "What it does not keep" })).toBeVisible();
+  await expectAccessible(page);
   await expect(page.getByText(/Card numbers, masked card digits, security codes/)).toBeVisible();
   await expect(page.getByText(/Purchases, merchants, receipts, transactions/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Connections are not enabled" })).toBeVisible();

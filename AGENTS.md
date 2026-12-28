@@ -29,6 +29,6 @@ These instructions apply to people, Codex, Claude and other coding agents. Start
 
 ## Commands and review
 
-Use Node 24 per `.nvmrc` and npm with the committed lockfile. Current commands include `npm ci --ignore-scripts`, `npm run catalog:validate`, `npm run typecheck`, `npm test`, `npm run build`, `npm run test:database`, `npm run test:e2e` and `npm run test:e2e:full-stack`. See [setup and prerequisites](docs/remote-development.md#current-setup) before running database or browser checks. The unified setup, validate and review commands are [planned](docs/remote-development.md#planned-tooling).
+Use the versions pinned in `.nvmrc` and `package.json` with the committed lockfile. Start with `npm run session:setup` or `npm run agent:setup` on a complete disposable worker. Use `npm run doctor` for available checks and `npm run workspace` for isolated ports. Run `npm run validate` for the five required profiles. `npm run validate -- iterate` is for local feedback. Use the `review:*` commands for the signed-in exact-revision review. See [prerequisites and evidence](docs/remote-development.md).
 
 Open a PR titled `type: summary (CAR-###)` with commit-specific verification and evidence per criterion. Human review, an authorized squash merge and post-merge acceptance follow the [issue workflow](docs/issue-workflow.md).

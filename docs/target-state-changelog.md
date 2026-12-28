@@ -3,3 +3,4 @@
 | Date | Issue | Decision |
 | --- | --- | --- |
 | 2026-12-27 | [CAR-150](https://linear.app/shihhao-fan/issue/CAR-150) | Indexed the existing product, privacy, catalog and operating contracts. Adopted shared agent instructions, commit-specific review evidence and post-merge acceptance. Identified unified setup, validation and review tooling as planned. |
+| 2026-12-28 | [CAR-151](https://linear.app/shihhao-fan/issue/CAR-151) | Unified local and CI validation. Defined checkout-scoped disposable Supabase and exact-revision signed-in review evidence. |
