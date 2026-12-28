@@ -1,28 +1,41 @@
 # Remote development
 
-Start with a clean checkout or a separate worktree, a CAR issue ID and scoped GitHub and Linear access. Read [AGENTS.md](../AGENTS.md), the [target state](target-state.md) and the [issue workflow](issue-workflow.md). Record the source commit, inspect the existing branch and preserve any unrelated changes before setting up.
+Start with a clean checkout or a separate worktree, a CAR issue ID and scoped GitHub and Linear access. Read [AGENTS.md](../AGENTS.md), the [target state](target-state.md) and the [issue workflow](issue-workflow.md). Record the source commit and preserve any unrelated changes.
 
-## Current setup
+## Setup
 
-Use Node 24 (`nvm use` with the committed `.nvmrc` if nvm is available), check `node --version` and `npm --version`, then run `npm ci --ignore-scripts` as CI does. npm 11 is the target version family. Run checks from the repository root without hosted credentials or inherited hosted configuration. Do not read or source `.env.local`. If a checkout has existing local environment files, use a clean worktree.
+Use the exact Node version in `.nvmrc` and npm version in `package.json`. A full worker also needs a local Docker daemon, Supabase CLI 2.117.0 and the locked Playwright Chromium build. Linux browser system dependencies must already be installed, or be provisioned by an authorized administrator. CI installs them with the pinned Playwright CLI.
 
-| Current check | Command and prerequisites |
+| Command | Purpose |
 | --- | --- |
-| Catalog, types, unit and build | Run `npm run catalog:validate`, `npm run typecheck`, `npm test` and `npm run build`. `npm run test:domain` is available for a fast domain-only check. |
-| Database isolation | Run `npm run test:database` with `psql` and `DATABASE_URL` set explicitly to a fresh, disposable local PostgreSQL database. The script uses an inherited URL as-is, with no hosted-target guard, and applies bootstrap SQL, migrations and synthetic seed data. Clear inherited database configuration and explicitly verify the disposable target before running it. With no URL it uses macOS-style `/private/tmp` and requires local PostgreSQL tools. CI uses PostgreSQL 16. |
-| Synthetic MVP browser | Run `npm run test:e2e` with Google Chrome available and port 3100 free on loopback. Playwright starts `npm run dev:local` and exercises desktop and mobile with synthetic auth. Set `CI=true` for an isolated run to avoid reusing an existing server. |
-| Authenticated full stack | Use Docker, Supabase CLI 2.117.0, Google Chrome and free local ports. Follow the environment setup in the [CI job](../.github/workflows/ci.yml): start the local Supabase stack, use its local endpoint and development publishable key without printing the environment, and run `npm run test:e2e:full-stack` with the workflow's disposable settings and loopback app port 3101. The current journey uses desktop Chrome. Stop the stack you started when finished. |
+| `npm run session:setup` | Checks Node and npm, installs the lockfile with scripts disabled and reports which checks are available. |
+| `npm run agent:setup` | Adds pinned Chromium on a disposable worker with the local Docker daemon and pinned Supabase CLI already available. Installs time out and do not change host packages. |
+| `npm run doctor` | Reports required tools and checkout safety without printing configuration values or starting services. |
+| `npm run workspace` | Prints the disposable project name and loopback ports assigned to this checkout. |
 
-For manual synthetic exploration, run `npm run dev:local -- --hostname 127.0.0.1` in a clean checkout with a free port. Vercel previews are build-only for this workflow. Verify that the database and browser endpoints are local before running commands that change test state. Current browser and Supabase settings use fixed ports or project IDs. Serialize runs on a shared Docker host or use separate disposable workers to avoid reusing another checkout's stack. Keep local auth and data endpoints on loopback.
+Use a checkout with no application `.env` files or inherited hosted configuration. Keep test ports on loopback. The workspace derives a unique Docker project ID and a stable port range from the checkout's absolute path. A conflicting port or existing stack causes startup to fail. Review uses the existing explicit local integration mode for Auth. Release and preview configuration stays separate.
 
-## Validation and handoff
+## Validation
 
-Run relevant checks on the final head and link all four current CI jobs for that PR revision when available. Record each check as **passed**, **failed**, **blocked** by a failed prerequisite, or **unavailable** in the current environment. An inapplicable manual check requires a reason. Use linked CI results for the same head where CI can supply missing local evidence. Investigate failures and rerun affected checks after a change.
+`npm run validate` runs every required profile. Select specific profiles with `npm run validate -- static unit build`. `npm run validate -- iterate` runs lint, strict types and unit tests for fast feedback. Full review requires all five profiles and the review evidence workflow on the same SHA.
 
-For a UI change, inspect synthetic authenticated evidence at phone and desktop widths and record the revision, flow, any browser errors, and evidence link. The desktop full-stack test alone does not establish mobile full-stack behavior. Review on a clean checkout of the exact head against disposable local state while the dedicated review command is pending. Screen captures and exported reports must contain only approved synthetic data and must omit tokens, session cookies, raw payloads and real user information. For a docs-only change, carry out the relevant documentation verification and record why UI evidence is inapplicable.
+| Profile | Required results |
+| --- | --- |
+| Static | Syntax and import boundaries, unused and undeclared direct dependencies, production dependency audit, strict types, catalog, diff whitespace and credential patterns, and immutable, append-only migrations compared with the base. Fetch `origin/main` locally. CI supplies the exact PR base or the previous main SHA. |
+| Unit | Existing Node suites with global line, branch and function floors. Unit-tested TypeScript modules also have an 85% per-file line floor. The explicit list of existing gaps shrinks as those modules gain tests. The review workflow separately exercises tooling safety regressions. |
+| Build | Production Next.js build without hosted configuration and a gzip budget on emitted browser JavaScript. |
+| Database | Fresh Supabase migration replay, schema-only application baseline, existing owner/RLS and operator regression tests with synthetic seed data. |
+| Browser | Existing public desktop and mobile coverage, authenticated server actions and RLS with separate desktop and phone sessions, and WCAG A/AA checks for serious and critical violations. |
 
-## Planned tooling
+A failed, blocked or unavailable required check exits nonzero. Document the distinction in the PR. A constrained worker may use linked GitHub Actions results and artifacts for the exact same commit. CI runs these same profiles on pull requests and pushes to main with read-only repository access.
 
-[CAR-151](https://linear.app/shihhao-fan/issue/CAR-151) tracks `npm run session:setup`, `npm run agent:setup`, `npm run doctor`, `npm run workspace`, `npm run validate` and the `review:*` commands. These commands are pending. The planned validate profiles are static, unit, build, database and browser. The planned iterate profile is for development only. The planned review runs the exact clean commit, exercises two synthetic identities, rejects hosted configuration, captures sanitized phone and desktop evidence and tears down its isolated stack.
+## Exact-revision review
 
-Workers may read, edit, run isolated tests, push the issue branch and prepare its PR within the authorized issue. Record precise blockers without collecting credentials or weakening gates. Hosted configuration, infrastructure provisioning, production writes and merge or release require owner authorization. The [operations runbook](runbooks/private-beta-operations.md) applies to authorized operational work.
+1. Start with a clean checkout. Set `EXPECTED_COMMIT` to the full PR head SHA if reviewing a specific revision, then run `npm run review:start`.
+2. Run `npm run review:status` to verify the loopback app serves the checkout's revision. The review start builds routes with Next.js development mode because the existing synthetic Supabase sign-in is disabled in production. The build profile verifies production compilation separately.
+3. Run `npm run review:evidence` once against the freshly started stack. It signs in as synthetic Alex and Blake in separate contexts, checks access isolation at desktop and phone sizes, and creates screenshots and a summary in `.workspace/evidence/`. Start a fresh review before every capture because the journey changes its synthetic data.
+4. Run `npm run review:stop` after the session, including on failure. The command is safe to repeat. CI runs it on every outcome and verifies removal of the checkout's disposable containers and review state.
+
+The review workflow rejects hosted configuration and wrong-SHA evidence. It retains screenshots and summaries for 14 days and sanitized failure summaries for 7 days. It does not upload browser traces, cookies, storage state, database rows, server logs or raw error reports. Browser actions use synthetic identities and the local Supabase API. OAuth and financial providers are excluded from test traffic.
+
+Workers may read, edit, run isolated tests, push the issue branch and prepare its PR within the authorized issue. Record precise blockers without collecting credentials or weakening gates. Hosted configuration, infrastructure provisioning, production writes and merge or release require owner authorization. The [operations runbook](runbooks/private-beta-operations.md) applies to authorized operating work.

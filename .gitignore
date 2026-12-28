@@ -15,3 +15,6 @@ supabase/.branches/
 supabase/.temp/
 *.log
 *.tsbuildinfo
+.workspace/
+public/.card-benefits-review.json
+next-env.d.ts

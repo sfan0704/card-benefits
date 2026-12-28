@@ -1,6 +1,6 @@
 # Card Benefits target state
 
-As of 2026-12-27
+As of 2026-12-28
 
 This index points to the decision that governs each area. Use Linear for planned changes and verify current behavior against the repository at the relevant commit. Date changes here and add an entry to the [change history](target-state-changelog.md) when a PR changes a target-state decision or adds a governing contract.
 
@@ -15,4 +15,4 @@ This index points to the decision that governs each area. Use Linear for planned
 
 The privacy contract governs conflicting guidance about what may be collected or shared. The catalog runbook governs evidence and publication. The operations runbooks govern authorized procedures. For conflicting claims about implemented commands or checks, inspect `package.json`, the lockfile, the test configuration and [CI](../.github/workflows/ci.yml) at the relevant commit. Raise unresolved design conflicts in Linear before implementing the affected behavior.
 
-The shipping baseline includes four CI jobs, a synthetic browser suite and a disposable Supabase authenticated journey. Unified setup, validation profiles and exact-revision review tooling are planned in [CAR-151](https://linear.app/shihhao-fan/issue/CAR-151). The prepared release and maintenance workflows belong to [CAR-152](https://linear.app/shihhao-fan/issue/CAR-152). Activation requires a separate owner decision.
+[CAR-151](https://linear.app/shihhao-fan/issue/CAR-151) uses the same five validation profiles in local checkouts and read-only CI. Signed-in review runs the exact revision with disposable Supabase and two synthetic identities, produces phone and desktop evidence, and tears down the stack. The prepared release and maintenance workflows belong to [CAR-152](https://linear.app/shihhao-fan/issue/CAR-152). Activation requires a separate owner decision.
