@@ -166,7 +166,7 @@ export async function captureReview() {
 Commit \`${record.commit}\`
 
 - Desktop and phone screenshots show the synthetic private portfolio.
-- Two separate accounts exercised sign-in, owner isolation, export, deletion request and sign-out.
+- Two separate accounts exercised sign-in and owner isolation. Phone sign-out blocked private access while the desktop account remained signed in. The desktop account then exercised export, deletion request and its own sign-out.
 - No serious or critical WCAG A/AA violations or browser errors were detected on the checked signed-in pages.
 `);
   } catch (error) {

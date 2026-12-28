@@ -73,10 +73,19 @@ test("joins browser, server actions, Auth, RLS, export, and sign-out", async ({ 
   await expectAccessible(alex);
   await expectAccessible(blake);
   const evidence = process.env.CARD_REVIEW_EVIDENCE;
+  await expect(alex.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(blake.getByRole("button", { name: "Sign out" })).toBeVisible();
   if (evidence) {
     await alex.screenshot({ path: join(evidence, "desktop.png"), animations: "disabled" });
     await blake.screenshot({ path: join(evidence, "phone.png"), animations: "disabled" });
   }
+
+  await blake.getByRole("button", { name: "Sign out" }).click();
+  await expect(blake).toHaveURL(/\/sign-in\?signed_out=true$/);
+  await blake.goto("/cards");
+  await expect(blake).toHaveURL(/\/sign-in$/);
+  await alex.reload();
+  await expect(alex.getByRole("heading", { name: "The Platinum Card" })).toBeVisible();
 
   const exportResponse = await alexContext.request.get("/settings/export");
   expect(exportResponse.status()).toBe(200);
@@ -92,9 +101,6 @@ test("joins browser, server actions, Auth, RLS, export, and sign-out", async ({ 
   await alex.getByRole("button", { name: "Request account deletion" }).click();
   await expect(alex).toHaveURL(/\/settings\?deletion=requested$/);
   await expect(alex.getByText(/Deletion request received/)).toBeVisible();
-
-  await blake.goto("/cards");
-  await expect(blake.getByRole("heading", { name: "No cards saved yet." })).toBeVisible();
 
   await alex.getByRole("button", { name: "Sign out" }).click();
   await expect(alex).toHaveURL(/\/sign-in\?signed_out=true$/);

@@ -41,7 +41,10 @@ export function AppShell({ children, identityAction, identityLabel }: AppShellPr
         </div>
       </aside>
 
-      <main className="main-canvas">{children}</main>
+      <main className="main-canvas">
+        {identityAction ? <div className="mobile-account-actions">{identityAction}</div> : null}
+        {children}
+      </main>
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
         {PRODUCT_NAVIGATION.map((item) => (

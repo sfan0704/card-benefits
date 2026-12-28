@@ -16,7 +16,7 @@ export function comparisonBase() {
       if (!/^[a-f0-9]{40}$/.test(base)) throw new Error("CARD_BASE_SHA must be a full commit SHA");
       return git("rev-parse", `${base}^{commit}`);
     }
-    return git("merge-base", "HEAD", "refs/remotes/origin/main");
+    return git("rev-parse", "refs/remotes/origin/main^{commit}");
   } catch {
     throw new Unavailable("Migration and diff checks require origin/main or a valid CARD_BASE_SHA");
   }

@@ -25,7 +25,7 @@ Use a checkout with no application `.env` files or inherited hosted configuratio
 | Unit | Existing Node suites with global line, branch and function floors. Unit-tested TypeScript modules also have an 85% per-file line floor. The explicit list of existing gaps shrinks as those modules gain tests. The review workflow separately exercises tooling safety regressions. |
 | Build | Production Next.js build without hosted configuration and a gzip budget on emitted browser JavaScript. |
 | Database | Fresh Supabase migration replay, schema-only application baseline, existing owner/RLS and operator regression tests with synthetic seed data. |
-| Browser | Existing public desktop and mobile coverage, authenticated server actions and RLS with separate desktop and phone sessions, and WCAG A/AA checks for serious and critical violations. |
+| Browser | Existing public desktop and mobile coverage, authenticated server actions, RLS and sign-out with separate desktop and phone sessions, and WCAG A/AA checks for serious and critical violations. |
 
 A failed, blocked or unavailable required check exits nonzero. Document the distinction in the PR. A constrained worker may use linked GitHub Actions results and artifacts for the exact same commit. CI runs these same profiles on pull requests and pushes to main with read-only repository access.
 
