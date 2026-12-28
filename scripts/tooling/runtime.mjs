@@ -22,7 +22,7 @@ export const supabaseVersion = "2.117.0";
 export class Unavailable extends Error {}
 
 export function run(command, args, options = {}) {
-  const { capture, quiet, ...rest } = options;
+  const { capture, quiet, diagnostic, ...rest } = options;
   const result = spawnSync(command, args, {
     cwd: root,
     encoding: "utf8",
@@ -32,7 +32,8 @@ export function run(command, args, options = {}) {
   });
   if (result.error?.code === "ENOENT") throw new Unavailable(`${command} is unavailable`);
   if (result.error || result.status !== 0) {
-    throw new Error(`${command} failed (${result.status ?? result.signal ?? result.error?.code})`);
+    const detail = diagnostic?.(result.stderr ?? "");
+    throw new Error(`${command} failed (${result.status ?? result.signal ?? result.error?.code})${detail ? `: ${detail}` : ""}`);
   }
   return result.stdout?.trim();
 }
@@ -78,7 +79,7 @@ export function requireDocker() {
   let endpoint;
   try {
     const context = process.env.DOCKER_CONTEXT || run("docker", ["context", "show"], { capture: true });
-    endpoint = process.env.DOCKER_HOST || run("docker", ["context", "inspect", context, "--format", "{{.Endpoints.docker.Host}}"], { capture: true });
+    endpoint = (!process.env.DOCKER_CONTEXT && process.env.DOCKER_HOST) || run("docker", ["context", "inspect", context, "--format", "{{.Endpoints.docker.Host}}"], { capture: true });
   } catch {
     throw new Unavailable("A reachable local Docker daemon is required");
   }

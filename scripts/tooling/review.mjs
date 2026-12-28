@@ -7,7 +7,7 @@ import { chromium } from "@playwright/test";
 import {
   appOrigin, assertSafeEnvironment, browserPath, cleanCommit, root, run, stateDir, Unavailable, workspace,
 } from "./runtime.mjs";
-import { claimStack, startStack, stopStack } from "./stack.mjs";
+import { claimStack, ownsStack, startStack, stopStack } from "./stack.mjs";
 
 const state = join(stateDir, "review.json");
 const markerName = ".card-benefits-review.json";
@@ -61,7 +61,7 @@ export async function startReview() {
   const commit = cleanCommit();
   if (existsSync(state) || existsSync(marker)) throw new Error("Stop the existing review first");
   await checkPort();
-  claimStack();
+  claimStack("review");
   try {
     const authEnvironment = startStack();
     const proof = { commit, workspace: workspace.projectId };
@@ -106,8 +106,7 @@ export async function startReview() {
     }
     throw new Error("Review server did not become ready with disposable sign-in");
   } catch (error) {
-    if (existsSync(state) || existsSync(marker)) await stopReview();
-    else stopStack();
+    try { await stopReview(); } catch (cleanupError) { console.error(`Cleanup failed: ${cleanupError.message}`); }
     throw error;
   }
 }
@@ -120,7 +119,7 @@ export async function statusReview() {
 }
 
 export async function stopReview() {
-  if (!existsSync(state) && !existsSync(marker)) return;
+  if (!existsSync(state) && !existsSync(marker) && !ownsStack("review")) return;
   try {
     if (existsSync(state)) {
       const record = reviewRecord();
@@ -136,8 +135,8 @@ export async function stopReview() {
       }
     }
   } finally {
-    stopStack();
     rmSync(marker, { force: true });
+    stopStack("review");
     rmSync(state, { force: true });
   }
 }

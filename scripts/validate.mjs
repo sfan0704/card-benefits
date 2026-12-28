@@ -26,15 +26,17 @@ const profiles = {
   browser: [["public and authenticated browser journeys", () => {
     requireBrowser();
     script("test:e2e");
-    claimStack();
+    claimStack("browser");
     try {
       const configuration = startStack();
       run("npm", ["run", "test:e2e:full-stack"], {
         env: { ...process.env, ...configuration, APP_ORIGIN: appOrigin },
       });
-    } finally {
-      stopStack();
+    } catch (error) {
+      try { stopStack("browser"); } catch (cleanupError) { console.error(`Cleanup failed: ${cleanupError.message}`); }
+      throw error;
     }
+    stopStack("browser");
   }]],
   iterate: [
     ["lint", () => lint(true)],

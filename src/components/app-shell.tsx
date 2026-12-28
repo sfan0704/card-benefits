@@ -13,7 +13,7 @@ export function AppShell({ children, identityAction, identityLabel }: AppShellPr
   return (
     <div className="app-frame">
       <aside className="side-rail">
-        <Link className="wordmark" href="/use-soon" aria-label="Card Benefits home">
+        <Link className="wordmark" href="/use-soon">
           <span className="wordmark-mark" aria-hidden="true">CB</span>
           <span>Card Benefits</span>
         </Link>

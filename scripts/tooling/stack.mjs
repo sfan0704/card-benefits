@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { apiOrigin, requireDocker, requireSupabase, root, run, stateDir, workspace } from "./runtime.mjs";
 
 const stackDir = join(stateDir, "stack");
+const ownerFile = join(stackDir, "owner.json");
 const network = `supabase_network_${workspace.projectId}`;
 const database = `supabase_db_${workspace.projectId}`;
 const excluded = "edge-runtime,imgproxy,logflare,mailpit,postgres-meta,realtime,storage-api,studio,supavisor,vector";
@@ -11,11 +12,19 @@ function supabase(command, ...args) {
   return run("supabase", [command, "--workdir", stackDir, ...args], {
     capture: true,
     timeout: 15 * 60_000,
+    diagnostic: (stderr) => {
+      const safe = stderr.split("\n")
+        .filter((line) => /error|failed|invalid|unsupported|unknown|unable|refused|not found/i.test(line))
+        .filter((line) => !/token|key|password|secret|-----BEGIN/i.test(line))
+        .map((line) => line.replace(/(?:https?|postgres(?:ql)?):\/\/[^\s"'<>]+/gi, "[URL]"))
+        .slice(-5)
+        .join(" ").slice(0, 500);
+      return safe ? `${command}: ${safe}` : command;
+    },
   });
 }
 
 function prepare() {
-  mkdirSync(stackDir);
   cpSync(join(root, "supabase", "migrations"), join(stackDir, "supabase", "migrations"), { recursive: true });
   const source = readFileSync(join(root, "supabase", "config.toml"), "utf8");
   const configured = source
@@ -29,7 +38,7 @@ function prepare() {
 [db]
 port = ${workspace.dbPort}
 shadow_port = ${workspace.shadowPort}
-major_version = 16
+major_version = 17
 
 [auth]
 enabled = true
@@ -40,7 +49,7 @@ enable_confirmations = false
 `);
 }
 
-export function claimStack() {
+export function claimStack(purpose) {
   requireDocker();
   requireSupabase();
   mkdirSync(stateDir, { recursive: true });
@@ -50,7 +59,9 @@ export function claimStack() {
   if (containers || networks || volumes || existsSync(stackDir)) {
     throw new Error("Workspace already owns a stack or has stale state. Stop it before starting another");
   }
+  mkdirSync(stackDir);
   try {
+    writeFileSync(ownerFile, JSON.stringify({ projectId: workspace.projectId, purpose }));
     prepare();
   } catch (error) {
     rmSync(stackDir, { recursive: true, force: true });
@@ -90,17 +101,30 @@ export function startStack({ auth = true } = {}) {
   };
 }
 
-export function stopStack() {
-  if (!existsSync(stackDir)) return;
+export function ownsStack(purpose) {
+  if (!existsSync(ownerFile)) return false;
+  const owner = JSON.parse(readFileSync(ownerFile, "utf8"));
+  return owner.projectId === workspace.projectId && owner.purpose === purpose;
+}
+
+export function stopStack(purpose) {
+  if (!ownsStack(purpose)) return;
   requireDocker();
   requireSupabase();
   const config = readFileSync(join(stackDir, "supabase", "config.toml"), "utf8");
   if (!config.includes(`project_id = "${workspace.projectId}"\n`)) throw new Error("Disposable stack project identity changed");
-  supabase("stop", "--no-backup");
+  let stopError;
+  try {
+    supabase("stop", "--no-backup");
+  } catch (error) {
+    stopError = error;
+  }
   const networkExists = run("docker", ["network", "ls", "--filter", `name=^${network}$`, "--format", "{{.Name}}"], { capture: true });
-  if (networkExists) run("docker", ["network", "rm", network], { capture: true });
   const remaining = run("docker", ["ps", "-a", "--filter", `name=_${workspace.projectId}$`, "--format", "{{.Names}}"], { capture: true });
-  if (remaining) throw new Error("Disposable Supabase containers remain");
+  if (remaining) throw stopError ?? new Error("Disposable Supabase containers remain");
+  if (networkExists) run("docker", ["network", "rm", network], { capture: true });
+  const volumes = run("docker", ["volume", "ls", "--filter", `name=_${workspace.projectId}$`, "--format", "{{.Name}}"], { capture: true });
+  if (volumes) throw stopError ?? new Error("Disposable Supabase volumes remain");
   rmSync(stackDir, { recursive: true });
 }
 
@@ -111,7 +135,7 @@ function sqlFile(path) {
 }
 
 export function databaseChecks(commit) {
-  claimStack();
+  claimStack("database");
   try {
     startStack({ auth: false });
     const directory = join(stateDir, "schema");
@@ -136,7 +160,9 @@ export function databaseChecks(commit) {
     for (const path of readdirSync(join(root, "supabase/tests/operator")).filter((name) => name.endsWith(".sql")).sort()) {
       sqlFile(`supabase/tests/operator/${path}`);
     }
-  } finally {
-    stopStack();
+  } catch (error) {
+    try { stopStack("database"); } catch (cleanupError) { console.error(`Cleanup failed: ${cleanupError.message}`); }
+    throw error;
   }
+  stopStack("database");
 }
