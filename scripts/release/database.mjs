@@ -41,7 +41,13 @@ function migrateDatabase(sha, env) {
   const username = `postgres.${projectRef}`;
   const url = new URL(`postgresql://${username}@${host}:5432/postgres?sslmode=verify-full`);
   // Percent-encode all delimiters in the password before passing it to the CLI.
-  const databaseUrl = url.href.replace(`${username}@`, `${username}:${encodeURIComponent(password)}@`);
+  const encodedPassword = encodeURIComponent(password);
+  const databaseUrl = url.href.replace(`${username}@`, `${username}:${encodedPassword}@`);
+  if (process.env.GITHUB_ACTIONS === "true") {
+    for (const value of [encodedPassword, databaseUrl]) {
+      console.log(`::add-mask::${value.replaceAll("%", "%25")}`);
+    }
+  }
   const postgres = (command, args, remote = false) => run("docker", [
     "exec", ...(remote ? ["-e", "PGPASSWORD", "-e", "PGSSLMODE=verify-full", "-e", "PGSSLROOTCERT=system"] : []),
     databaseContainer, command, ...args,

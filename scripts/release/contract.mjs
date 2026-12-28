@@ -5,6 +5,12 @@ export const productionOrigin = "https://card-benefits-snowy.vercel.app";
 export const vercelProject = "prj_hCer8DRhpWJ7LKK1kJpjNd7ww2Ca";
 export const vercelTeam = "team_h0Yl4tlqpwkycY1Wl2ZppyOo";
 export const schemas = ["app", "app_private", "audit", "catalog"];
+const ciJobs = [
+  "Static, unit and build",
+  "Database isolation and schema baseline",
+  "Public and authenticated browser journeys",
+];
+const positiveInteger = (number) => Number.isSafeInteger(number) && number > 0;
 const revision = /^[a-f0-9]{40}$/;
 
 export function qualifyRelease(repositoryName, run, main) {
@@ -13,11 +19,24 @@ export function qualifyRelease(repositoryName, run, main) {
       run?.event !== "push" || run.head_branch !== "main" ||
       run.path !== ".github/workflows/ci.yml" ||
       run.status !== "completed" || run.conclusion !== "success" ||
+      !positiveInteger(run.id) || !positiveInteger(run.run_attempt) ||
       typeof run.head_sha !== "string" || !revision.test(run.head_sha)) {
     throw new Error("Release requires metadata for successful Card Benefits CI on a push to main");
   }
   assertCurrent(run.head_sha, main);
   return run.head_sha;
+}
+
+export function requireSuccessfulJobs(run, jobs) {
+  if (!Array.isArray(jobs)) throw new Error("CI job metadata is missing");
+  for (const name of ciJobs) {
+    const matches = jobs.filter((job) => job?.name === name);
+    const [job] = matches;
+    if (matches.length !== 1 || job.run_id !== run.id || job.run_attempt !== run.run_attempt ||
+        job.head_sha !== run.head_sha || job.status !== "completed" || job.conclusion !== "success") {
+      throw new Error(`Expected exactly one successful CI job for this revision and attempt: ${name}`);
+    }
+  }
 }
 
 export function assertCurrent(sha, main) {

@@ -8,8 +8,9 @@ import { run } from "../../scripts/tooling/runtime.mjs";
 const db = ["--username", "postgres", "--dbname", "postgres"];
 const exec = (command, args, input) => run("docker", ["exec", "-i", databaseContainer, command, ...db, ...args], {
   capture: true, input, timeout: 60_000,
+  diagnostic: (stderr) => stderr.trim().split("\n")[0],
 });
-const sql = (input) => exec("psql", ["-XqAt", "--set", "ON_ERROR_STOP=1"], input);
+const sql = (input) => exec("psql", ["-XqAt", "--set", "ON_ERROR_STOP=1", "--set", "VERBOSITY=verbose"], input);
 const dump = () => exec("pg_dump", schemaDumpArgs);
 const script = (name) => readFileSync(new URL(`../../scripts/release/${name}.sql`, import.meta.url), "utf8");
 
@@ -40,7 +41,7 @@ test("the disposable database blocks promotion on actual drift and failed migrat
     sql("drop table app.car152_schema_drift;");
   }
 
-  assert.throws(attempt, /psql failed/);
+  assert.throws(attempt, /22012: division by zero/);
   assert.equal(migrationAttempted, true);
   assert.equal(promoted, false);
   assert.equal(sql("select to_regclass('app.car152_failed_migration') is null;"), "t");
@@ -51,6 +52,7 @@ test("maintenance inventories four schemas with no SELECT or writes on private o
   const role = "card_benefits_maintenance";
   const asRole = (query) => sql(`set role ${role};\n${query}`);
   sql(script("provision-maintenance"));
+  sql(`grant ${role} to postgres with set true;`);
   try {
     assert.equal(asRole("begin read only; select 1; commit;"), "1");
     const inventory = JSON.parse(asRole(script("maintenance")));
@@ -63,15 +65,15 @@ test("maintenance inventories four schemas with no SELECT or writes on private o
       "delete from app.user_cards;",
       "create table app.car152_forbidden(id int);",
       "select * from pg_catalog.pg_authid;",
-    ]) assert.throws(() => asRole(command), /psql failed/);
+    ]) assert.throws(() => asRole(command), /42501: permission denied/);
 
     sql(`grant usage on schema app to ${role}; grant select (id) on app.user_cards to ${role};`);
     try {
-      assert.throws(() => asRole(script("maintenance")), /psql failed/);
+      assert.throws(() => asRole(script("maintenance")), /P0001: Unexpected maintenance role or effective privilege/);
     } finally {
       sql(`revoke select (id) on app.user_cards from ${role}; revoke usage on schema app from ${role};`);
     }
   } finally {
-    sql(`drop owned by ${role}; drop role ${role};`);
+    sql(`revoke connect on database postgres from ${role}; drop role ${role};`);
   }
 });

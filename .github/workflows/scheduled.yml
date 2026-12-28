@@ -15,7 +15,9 @@ concurrency:
 jobs:
   maintenance:
     name: Check connectivity and retain a schema inventory
+    # CAR-153 removes this checked-in stop after both Git promotion paths are off.
     if: >-
+      false &&
       vars.RELEASE_AUTOMATION == 'true' &&
       github.repository == 'sfan0704/card-benefits' &&
       github.ref == 'refs/heads/main'

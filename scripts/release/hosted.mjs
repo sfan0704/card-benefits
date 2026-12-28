@@ -32,9 +32,8 @@ export async function checkConfiguration({ token, publishableKey, transport = fe
       throw new Error(`Expected exactly one production-only Vercel variable named ${key}`);
     }
   }
-  if (envs.some(({ key }) => typeof key !== "string" ||
-      /SERVICE_ROLE|SECRET_KEY|DATABASE_URL|POSTGRES_URL|^NEXT_PUBLIC_SUPABASE|^ALLOW_LOCAL_|^FULL_STACK_TEST_|^DEPLOYED_COMMIT$/.test(key))) {
-    throw new Error("Unexpected privileged or test configuration in the Vercel project");
+  if (envs.some((entry) => !requiredVariables.includes(entry?.key))) {
+    throw new Error("Unexpected variable metadata in the Vercel project");
   }
 
   if (!/^sb_publishable_[\w-]+$/.test(publishableKey ?? "")) throw new Error("Supabase publishable key is missing or malformed");
@@ -57,8 +56,14 @@ export function checkBuildConfiguration(env) {
 
 export async function smoke({ token, sha, transport = fetch }) {
   const host = new URL(productionOrigin).hostname;
-  const deployment = await vercel(`/v13/deployments/${host}`, token, transport);
-  if (deployment.projectId !== vercelProject || deployment.target !== "production" ||
+  const alias = await vercel(`/v4/aliases/${host}?projectId=${vercelProject}`, token, transport);
+  if (alias.alias !== host || alias.projectId !== vercelProject ||
+      alias.redirect || !/^dpl_[a-zA-Z0-9]+$/.test(alias.deploymentId ?? "")) {
+    throw new Error("Production alias does not identify a Card Benefits deployment");
+  }
+  const deployment = await vercel(`/v13/deployments/${alias.deploymentId}`, token, transport);
+  const identities = [deployment.projectId, deployment.project?.id].filter((id) => id !== undefined);
+  if (!identities.length || identities.some((id) => id !== vercelProject) || deployment.target !== "production" ||
       deployment.readyState !== "READY" || deployment.meta?.cardBenefitsCommit !== sha) {
     throw new Error("The production alias does not report the expected Vercel deployment revision");
   }

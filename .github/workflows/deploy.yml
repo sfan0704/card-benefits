@@ -20,12 +20,17 @@ env:
 jobs:
   qualify:
     name: Qualify the exact main revision
+    # CAR-153 removes this checked-in stop after both Git promotion paths are off.
     if: >-
+      false &&
       vars.RELEASE_AUTOMATION == 'true' &&
       github.repository == 'sfan0704/card-benefits' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.conclusion == 'success'
+    permissions:
+      actions: read
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
