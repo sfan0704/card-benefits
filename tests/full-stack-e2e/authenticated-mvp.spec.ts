@@ -52,6 +52,16 @@ test("joins browser, server actions, Auth, RLS, export, and sign-out", async ({ 
   await expect(alex).toHaveURL(/\?catalog=confirmed$/);
   await expect(alex.getByText(/Product confirmed/)).toBeVisible();
 
+  await alex.goto("/use-soon");
+  const reportedRemainder = alex.getByRole("region", { name: "Reported benefit remainder" });
+  await expect(reportedRemainder.getByText("Remaining based on current reports")).toBeVisible();
+  await expect(reportedRemainder.getByText("No current totals")).toBeVisible();
+  await expect(alex.getByRole("heading", { name: "Act with context" })).toBeVisible();
+  await expect(alex.getByText(/Alex Platinum · American Express/).first()).toBeVisible();
+  await expect(alex.getByText(/^Use by /)).toHaveCount(0);
+  await expect(alex.getByRole("button", { name: "Still correct" })).toHaveCount(0);
+  await expectAccessible(alex);
+
   await alex.goto("/best-card?category=prepaid_amex_travel_hotels&pointValue=0.01&capStatus=unknown");
   await expect(alex.getByRole("heading", { level: 2, name: "Alex Platinum" }).first()).toBeVisible();
   await expect(alex.getByText("5 points / $1").first()).toBeVisible();
@@ -80,8 +90,14 @@ test("joins browser, server actions, Auth, RLS, export, and sign-out", async ({ 
     await expect(blake.getByRole("button", { name: /Next.js Dev Tools/i })).toHaveCount(0);
     await blake.getByRole("navigation", { name: "Mobile navigation" })
       .getByRole("link", { name: "Soon" }).click({ trial: true });
+    await alex.goto("/use-soon");
+    await blake.goto("/use-soon");
+    await expect(reportedRemainder.getByText("No current totals")).toBeVisible();
+    await expect(blake.getByText(/Alex Platinum · American Express/)).toHaveCount(0);
     await alex.screenshot({ path: join(evidence, "desktop.png"), animations: "disabled" });
     await blake.screenshot({ path: join(evidence, "phone.png"), animations: "disabled" });
+    await alex.goto("/cards");
+    await blake.goto("/cards");
   }
 
   await blake.getByRole("button", { name: "Sign out" }).click();

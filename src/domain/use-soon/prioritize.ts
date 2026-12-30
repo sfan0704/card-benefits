@@ -19,6 +19,7 @@ export interface UseSoonAction {
   benefitName?: string;
   dueOn: PlainDate | null;
   estimatedValue: DecimalString | null;
+  asOf?: PlainDate;
 }
 
 export type UseSoonUrgency = "overdue" | "today" | "soon" | "later" | "undated";
@@ -76,7 +77,9 @@ export function rankUseSoonActions(actions: readonly UseSoonAction[], asOf: Plai
 
     const dueOn = action.dueOn;
     const estimatedValue = action.estimatedValue === null ? null : normalizeDecimal(action.estimatedValue);
-    const daysRemaining = dueOn === null ? null : differenceInDays(dueOn, asOf);
+    const actionDate = action.asOf ?? asOf;
+    if (action.asOf !== undefined) parsePlainDate(actionDate);
+    const daysRemaining = dueOn === null ? null : differenceInDays(dueOn, actionDate);
     return { ...action, dueOn, estimatedValue, daysRemaining, urgency: urgencyFor(daysRemaining) };
   });
 
