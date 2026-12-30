@@ -1,7 +1,7 @@
-import { addDays, type PlainDate } from "../../domain/shared/plain-date.ts";
+import type { PlainDate } from "../../domain/shared/plain-date.ts";
 import type { DecimalString } from "../../domain/shared/decimal.ts";
-import { evaluateUseSoonEvidence, sumReportedUsdRemainders } from "../../domain/use-soon/evidence.ts";
-import { rankUseSoonActions, type RankedUseSoonAction, type UseSoonReason } from "../../domain/use-soon/prioritize.ts";
+import { evaluateUseSoonEvidence, rankUseSoonBenefitQueue, sumReportedUsdRemainders } from "../../domain/use-soon/evidence.ts";
+import type { RankedUseSoonAction } from "../../domain/use-soon/prioritize.ts";
 import { UseSoonError, type UseSoonBenefitSummary } from "../use-soon/use-soon-adapter.ts";
 
 type UseSoonEvidence = ReturnType<typeof evaluateUseSoonEvidence>;
@@ -51,11 +51,6 @@ function formatAmount(amount: DecimalString, { unit, currency }: UseSoonBenefitS
     return new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 2 }).format(numericAmount);
   }
   return `${amount} ${unit === "currency" ? currency : unit}`;
-}
-
-function reasonFor({ currentTerms, needsEnrollment }: UseSoonEvidence): UseSoonReason {
-  if (!currentTerms) return "catalog_verification";
-  return needsEnrollment ? "enrollment_required" : "benefit_expiring";
 }
 
 function buildItem(benefit: UseSoonBenefitSummary, evidence: UseSoonEvidence, action: RankedUseSoonAction): UseSoonBenefitItem {
@@ -129,22 +124,18 @@ export function buildUseSoonDashboard(benefits: readonly UseSoonBenefitSummary[]
   if (byId.size !== benefits.length) throw new UseSoonError();
 
   const active = [...byId.values()].filter(({ evidence }) => evidence.active);
-  const ranked = rankUseSoonActions(active.map(({ benefit, evidence }) => ({
+  const ordered = rankUseSoonBenefitQueue(active.map(({ benefit, evidence }) => ({
     id: benefit.periodId,
-    reason: reasonFor(evidence),
     title: benefit.benefitName,
     cardName: benefit.nickname === null
       ? `${benefit.issuerName} ${benefit.productName}`
       : `${benefit.nickname} · ${benefit.issuerName} ${benefit.productName}`,
-    benefitName: benefit.benefitName,
-    asOf: evidence.asOf,
-    dueOn: evidence.currentTerms && benefit.endsOn !== null ? addDays(benefit.endsOn, -1) : null,
-    estimatedValue: benefit.unit === "currency" && benefit.currency === "USD" ? evidence.supportedRemaining : null,
+    evidence,
+    endsOn: benefit.endsOn,
+    unit: benefit.unit,
+    currency: benefit.currency,
   })), asOf);
 
-  // Catalog review blocks enrollment and expiry guidance for this queue.
-  const ordered = ranked.filter(({ reason }) => reason === "catalog_verification")
-    .concat(ranked.filter(({ reason }) => reason !== "catalog_verification"));
   const items: UseSoonBenefitItem[] = [];
   const staleReports: UseSoonReportCheckIn[] = [];
   const deadlines: PlainDate[] = [];
