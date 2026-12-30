@@ -93,7 +93,7 @@ h1, h2, h3, p { margin-top: 0; }
 .attention-soon { border-left-color: var(--blue); }
 .attention-setup { border-left-color: var(--mint); }
 .attention-review { border-left-color: var(--gold); }
-.attention-order { font-family: Georgia, serif; color: #859088; font-size: 21px; }
+.attention-order { font-family: Georgia, serif; color: var(--muted); font-size: 21px; }
 .attention-meta { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 11px; }
 .attention-copy h3 { margin: 11px 0 2px; font-size: 18px; }
 .attention-copy > p:last-child { margin: 9px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
