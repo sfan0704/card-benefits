@@ -2,21 +2,13 @@ import Link from "next/link";
 
 import { PageHeader, StatePill } from "../../../components/app-shell.tsx";
 import { BenefitUsageControl } from "../../../components/benefit-usage-control.tsx";
-import { UsageProvenancePill } from "../../../components/usage-provenance-pill.tsx";
-import { reportBenefitUsageTotal } from "../../../server/benefits/actions.ts";
+import { reconfirmBenefitUsageReport } from "../../../server/benefits/actions.ts";
 import { createSupabaseServerClient } from "../../../server/auth/supabase-server-client.ts";
-import {
-  buildUseSoonDashboard,
-  listCurrentUserUseSoonBenefits,
-  type UseSoonDashboardViewModel,
-} from "../../../server/use-soon/use-soon-adapter.ts";
+import { listCurrentUserUseSoonBenefits } from "../../../server/use-soon/use-soon-adapter.ts";
+import { buildUseSoonDashboard, type UseSoonDashboardViewModel } from "../../../server/view-models/use-soon.ts";
 import { samplePrivatePortfolio } from "../../../server/view-models/sample-private-portfolio.ts";
 
 export const metadata = { title: "Use Soon" };
-
-function utcToday(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function formatDate(value: string): string {
   return new Intl.DateTimeFormat("en-US", {
@@ -33,10 +25,6 @@ function formatUsd(value: string): string {
   }).format(Number(value));
 }
 
-function formatTimestamp(value: string): string {
-  return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
-}
-
 function LocalUseSoonPreview() {
   const { overview, useSoon, asOfLabel } = samplePrivatePortfolio;
   return (
@@ -48,9 +36,9 @@ function LocalUseSoonPreview() {
         aside={<StatePill tone="private">Manual-first</StatePill>}
       />
 
-      <section className="use-soon-summary" aria-label="Portfolio benefit value">
-        <div><span>Unclaimed benefit value</span><strong>{overview.confirmedRemainingLabel}</strong><small>confirmed face value, not cash earned</small></div>
-        <p><strong>Nearest deadline</strong><span>{overview.nextDeadlineLabel}</span></p>
+      <section className="use-soon-summary" aria-label="Reported benefit remainder">
+        <div><span>Remaining based on current reports</span><strong>{overview.reportedUsdSubtotalLabel}</strong><small>USD subtotal for listed benefits with current reports.</small></div>
+        <p><strong>Nearest use deadline</strong><span>{overview.nextDeadlineLabel}</span></p>
       </section>
 
       <section className="section-stack" aria-labelledby="attention-heading">
@@ -91,13 +79,17 @@ async function loadHostedUseSoon(): Promise<{
   try {
     const client = await createSupabaseServerClient(process.env, false);
     const benefits = await listCurrentUserUseSoonBenefits(client);
-    return { dashboard: buildUseSoonDashboard(benefits, utcToday()), unavailable: false };
+    return { dashboard: buildUseSoonDashboard(benefits, new Date()), unavailable: false };
   } catch {
     return { dashboard: null, unavailable: true };
   }
 }
 
-function HostedUseSoon({ dashboard, usageUpdated }: { dashboard: UseSoonDashboardViewModel; usageUpdated: boolean }) {
+function HostedUseSoon({ dashboard, usageUpdated, reportChanged }: {
+  dashboard: UseSoonDashboardViewModel;
+  usageUpdated: boolean;
+  reportChanged: boolean;
+}) {
   const itemCountLabel = dashboard.attentionCount === 1 ? "One benefit deserves" : `${dashboard.attentionCount} benefits deserve`;
   const title = dashboard.attentionCount === 0
     ? "You're caught up on active benefits."
@@ -113,16 +105,17 @@ function HostedUseSoon({ dashboard, usageUpdated }: { dashboard: UseSoonDashboar
       />
 
       {usageUpdated ? <p className="success-banner" role="status">Benefit usage saved. No purchase or transaction details were collected.</p> : null}
+      {reportChanged ? <p role="status">We couldn’t reconfirm that total. Check the latest usage shown below.</p> : null}
 
-      <section className="use-soon-summary" aria-label="Portfolio benefit value">
+      <section className="use-soon-summary" aria-label="Reported benefit remainder">
         <div>
-          <span>Unclaimed benefit value</span>
-          <strong>Up to {formatUsd(dashboard.unclaimedUsdTotal)}</strong>
-          <small>USD face value; unknown usage is included at full allowance</small>
+          <span>Remaining based on current reports</span>
+          <strong>{dashboard.reportedUsdSubtotal === null ? "No current totals" : formatUsd(dashboard.reportedUsdSubtotal)}</strong>
+          <small>USD subtotal for listed benefits with current reports, verified terms and any required enrollment.</small>
         </div>
         <p>
-          <strong>Nearest deadline</strong>
-          <span>{dashboard.nearestDeadline === null ? "No fixed deadline" : formatDate(dashboard.nearestDeadline)}</span>
+          <strong>Nearest use deadline</strong>
+          <span>{dashboard.nearestDeadline === null ? "No supported deadline" : formatDate(dashboard.nearestDeadline)}</span>
         </p>
       </section>
 
@@ -130,17 +123,16 @@ function HostedUseSoon({ dashboard, usageUpdated }: { dashboard: UseSoonDashboar
         <section className="stale-report-panel" aria-labelledby="stale-report-heading">
           <div className="section-heading">
             <div><p className="eyebrow">Quick check-in</p><h2 id="stale-report-heading">Are these usage totals still right?</h2></div>
-            <p>Old reports still count toward your totals. Reconfirming only updates their date.</p>
+            <p>Past reports are excluded from the subtotal. Reconfirming updates the usage report date only.</p>
           </div>
           <div className="stale-report-list">
             {dashboard.staleReports.map((item) => (
               <article key={item.id}>
-                <div><strong>{item.title}</strong><span>{item.cardName}</span>{item.lastReportedAt ? <small>Reported {formatTimestamp(item.lastReportedAt)}</small> : null}{item.usageProvenance ? <UsageProvenancePill provenance={item.usageProvenance} /> : null}</div>
-                <form action={reportBenefitUsageTotal}>
-                  <input name="cardId" type="hidden" value={item.cardId} />
+                <div><strong>{item.title}</strong><span>{item.cardName}</span><small>{item.reportLabel}</small></div>
+                <form action={reconfirmBenefitUsageReport}>
                   <input name="benefitPeriodId" type="hidden" value={item.id} />
-                  <input name="returnTo" type="hidden" value="/use-soon" />
-                  <button className="button button-secondary" name="reportedTotal" type="submit" value={item.usedAmount ?? "0"}>Still correct</button>
+                  <input name="reportedAt" type="hidden" value={item.reportedAt} />
+                  <button className="button button-secondary" name="reportedTotal" type="submit" value={item.reportedTotal}>Still correct</button>
                 </form>
               </article>
             ))}
@@ -158,7 +150,7 @@ function HostedUseSoon({ dashboard, usageUpdated }: { dashboard: UseSoonDashboar
         <section className="section-stack" aria-labelledby="attention-heading">
           <div className="section-heading">
             <div><p className="eyebrow">Priority queue</p><h2 id="attention-heading">Act with context</h2></div>
-            <p>Enrollment setup comes first, then deadlines and confirmed value; unknown data remains explicit.</p>
+            <p>Review catalog terms first, then check enrollment, usage and deadlines.</p>
           </div>
 
           <div className="attention-list">
@@ -167,12 +159,13 @@ function HostedUseSoon({ dashboard, usageUpdated }: { dashboard: UseSoonDashboar
                 <div className="attention-order" aria-hidden="true">{String(index + 1).padStart(2, "0")}</div>
                 <div className="attention-copy">
                   <div className="attention-meta">
-                    <StatePill tone={item.knowledge === "unknown" ? "unknown" : item.tone}>{item.eyebrow}</StatePill>
-                    <span>{item.dueLabel}</span>
+                    <StatePill tone={item.tone}>{item.eyebrow}</StatePill>
+                    {item.dueLabel ? <span>{item.dueLabel}</span> : null}
                   </div>
                   <h3>{item.title}</h3>
                   <p className="card-context">{item.cardName}</p>
                   <p>{item.detail}</p>
+                  {item.reportLabel ? <p>{item.reportLabel}</p> : null}
                 </div>
                 <div className="attention-action">
                   <strong>{item.valueLabel}</strong>
@@ -218,5 +211,5 @@ export default async function UseSoonPage({ searchParams }: { searchParams: Prom
     );
   }
 
-  return <HostedUseSoon dashboard={dashboard} usageUpdated={query.usage === "updated"} />;
+  return <HostedUseSoon dashboard={dashboard} usageUpdated={query.usage === "updated"} reportChanged={query.usage === "review"} />;
 }

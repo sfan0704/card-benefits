@@ -1,16 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { addDecimals, compareDecimals, normalizeDecimal, type DecimalString } from "../../domain/shared/decimal.ts";
-import { addDays, parsePlainDate, type PlainDate } from "../../domain/shared/plain-date.ts";
-import { rankUseSoonActions, type UseSoonReason } from "../../domain/use-soon/prioritize.ts";
-import { isUsageReportStale } from "../../domain/benefits/report-freshness.ts";
+import { parsePlainDate, type PlainDate } from "../../domain/shared/plain-date.ts";
+import { evaluateUseSoonEvidence } from "../../domain/use-soon/evidence.ts";
+import { setCurrentUserBenefitTotal } from "../benefits/manual-benefit-adapter.ts";
 import { listCurrentUserBenefitUsageReports } from "../benefits/usage-report-adapter.ts";
-import type { UsageProvenance } from "../../domain/benefits/usage-provenance.ts";
+import type { UsageConfidence, UsageProvenance } from "../../domain/benefits/usage-provenance.ts";
 
 export type UseSoonBenefitUsageState = "unknown" | "unused" | "partial";
 export type UseSoonBenefitUnit = "currency" | "points" | "uses";
 export type UseSoonCatalogStatus = "verified" | "stale";
-export type UseSoonAttentionTone = "urgent" | "soon" | "setup" | "review";
 export type UseSoonEnrollmentState = "not_required" | "unknown" | "enrolled" | "not_enrolled";
 
 export interface UseSoonBenefitSummary {
@@ -41,38 +40,7 @@ export interface UseSoonBenefitSummary {
   lastReportedOn: PlainDate | null;
   lastReportedAt: string | null;
   usageProvenance: UsageProvenance | null;
-}
-
-export interface UseSoonBenefitItemViewModel {
-  id: string;
-  cardId: string;
-  tone: UseSoonAttentionTone;
-  eyebrow: string;
-  title: string;
-  cardName: string;
-  dueLabel: string;
-  valueLabel: string;
-  detail: string;
-  actionLabel: string;
-  href: string;
-  knowledge: "confirmed" | "unknown";
-  allowance: DecimalString;
-  usedAmount: DecimalString | null;
-  lastReportedAt: string | null;
-  usageProvenance: UsageProvenance | null;
-}
-
-export interface UseSoonDashboardViewModel {
-  asOf: PlainDate;
-  unclaimedUsdTotal: DecimalString;
-  nearestDeadline: PlainDate | null;
-  attentionCount: number;
-  unknownUsageCount: number;
-  dueSoonCount: number;
-  catalogReviewCount: number;
-  enrollmentAttentionCount: number;
-  items: readonly UseSoonBenefitItemViewModel[];
-  staleReports: readonly UseSoonBenefitItemViewModel[];
+  usageConfidence: UsageConfidence | null;
 }
 
 export class UseSoonError extends Error {
@@ -225,6 +193,7 @@ function parseUseSoonBenefit(value: unknown): UseSoonBenefitSummary {
     lastReportedOn: null,
     lastReportedAt: null,
     usageProvenance: null,
+    usageConfidence: null,
   };
 }
 
@@ -239,143 +208,36 @@ export async function listCurrentUserUseSoonBenefits(
     if (error || !Array.isArray(data)) throw new Error("LIST_FAILED");
     return data.map(parseUseSoonBenefit).map((benefit) => {
       const report = reports.get(benefit.periodId);
-      return { ...benefit, lastReportedOn: report?.lastReportedOn ?? null, lastReportedAt: report?.lastReportedAt ?? null, usageProvenance: report?.provenance ?? null };
+      return {
+        ...benefit,
+        lastReportedOn: report?.lastReportedOn ?? null,
+        lastReportedAt: report?.lastReportedAt ?? null,
+        usageProvenance: report?.provenance ?? null,
+        usageConfidence: report?.confidence ?? null,
+      };
     });
   } catch {
     throw new UseSoonError();
   }
 }
 
-function formatDate(value: PlainDate): string {
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeZone: "UTC",
-  }).format(new Date(`${value}T00:00:00Z`));
-}
 
-function formatAmount(amount: DecimalString, unit: UseSoonBenefitUnit, currency: string | null): string {
-  const numericAmount = Number(amount);
-  if (unit === "currency" && currency !== null && Number.isFinite(numericAmount)) {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency,
-      maximumFractionDigits: 2,
-    }).format(numericAmount);
-  }
-  const suffix = unit === "points" ? " points" : unit === "uses" ? " uses" : ` ${currency ?? "currency"}`;
-  return `${amount}${suffix}`;
-}
+// Recheck the displayed total before submitting a regular manual report.
+export async function reconfirmCurrentUserUseSoonUsage(
+  client: SupabaseClient,
+  expected: { periodId: string; reportedAt: string | null; reportedTotal: string | null },
+  now: Date,
+): Promise<string | null> {
+  const { periodId, reportedAt, reportedTotal } = expected;
+  if (!UUID_PATTERN.test(periodId) || reportedAt === null || reportedTotal === null) return null;
 
-function reasonFor(benefit: UseSoonBenefitSummary): UseSoonReason {
-  if (benefit.enrollmentRequired && benefit.enrollmentState !== "enrolled") return "enrollment_required";
-  return benefit.catalogStatus === "stale" ? "catalog_verification" : "benefit_expiring";
-}
+  const benefits = await listCurrentUserUseSoonBenefits(client);
+  const benefit = benefits.find((row) => row.periodId === periodId);
+  if (benefit === undefined || benefit.lastReportedAt !== reportedAt || benefit.usedAmount !== reportedTotal) return null;
 
-export function buildUseSoonDashboard(
-  benefits: readonly UseSoonBenefitSummary[],
-  asOf: PlainDate,
-): UseSoonDashboardViewModel {
-  parsePlainDate(asOf);
-  const byId = new Map(benefits.map((benefit) => [benefit.periodId, benefit]));
-  if (byId.size !== benefits.length) throw new UseSoonError();
+  const { active, staleReport } = evaluateUseSoonEvidence(benefit, now);
+  if (!active || !staleReport) return null;
 
-  const ranked = rankUseSoonActions(
-    benefits.map((benefit) => ({
-      id: benefit.periodId,
-      reason: reasonFor(benefit),
-      title: benefit.benefitName,
-      cardName: benefit.nickname === null
-        ? `${benefit.issuerName} ${benefit.productName}`
-        : `${benefit.nickname} · ${benefit.issuerName} ${benefit.productName}`,
-      benefitName: benefit.benefitName,
-      dueOn: benefit.endsOn === null ? null : addDays(benefit.endsOn, -1),
-      estimatedValue: benefit.unit === "currency" ? benefit.remainingAmount : null,
-    })),
-    asOf,
-  );
-
-  const items = ranked.map((action): UseSoonBenefitItemViewModel => {
-    const benefit = byId.get(action.id);
-    if (benefit === undefined) throw new UseSoonError();
-    const isUnknown = benefit.usageState === "unknown";
-    const needsEnrollment = benefit.enrollmentRequired && benefit.enrollmentState !== "enrolled";
-    const tone: UseSoonAttentionTone = needsEnrollment
-      ? "setup"
-      : benefit.catalogStatus === "stale"
-      ? "review"
-      : action.urgency === "today" || action.urgency === "overdue"
-        ? "urgent"
-        : action.urgency === "soon" ? "soon" : "review";
-    const eyebrow = needsEnrollment
-      ? benefit.enrollmentState === "unknown" ? "Enrollment status unknown" : "Enrollment needed"
-      : benefit.catalogStatus === "stale"
-      ? "Catalog review needed"
-      : isUnknown
-        ? "Usage unknown"
-        : action.daysRemaining === null
-          ? "No fixed deadline"
-          : action.daysRemaining === 0
-            ? "Due today"
-            : action.daysRemaining === 1 ? "1 day left" : `${action.daysRemaining} days left`;
-    const valueLabel = benefit.remainingAmount === null
-      ? `Up to ${formatAmount(benefit.allowance, benefit.unit, benefit.currency)}`
-      : `${formatAmount(benefit.remainingAmount, benefit.unit, benefit.currency)} confirmed remaining`;
-    const detail = needsEnrollment
-      ? benefit.enrollmentState === "unknown"
-        ? `Confirm whether this benefit is enrolled before relying on it. ${benefit.instructions}`
-        : `This benefit requires enrollment before eligible use. ${benefit.instructions}`
-      : benefit.catalogStatus === "stale"
-      ? `Catalog terms need review before you rely on this value. ${benefit.instructions}`
-      : isUnknown
-        ? "No usage total has been reported. Unknown is kept separate from unused."
-        : benefit.usageState === "unused"
-          ? `You confirmed zero used. ${benefit.instructions}`
-          : `Usage is based only on your cumulative report. ${benefit.instructions}`;
-
-    return {
-      id: benefit.periodId,
-      cardId: benefit.cardId,
-      tone,
-      eyebrow,
-      title: benefit.benefitName,
-      cardName: action.cardName,
-      dueLabel: action.dueOn === null ? "No fixed deadline" : `Use by ${formatDate(action.dueOn)}`,
-      valueLabel,
-      detail,
-      actionLabel: needsEnrollment ? "Update enrollment" : "Report usage",
-      href: `/cards/${benefit.cardId}`,
-      knowledge: isUnknown || benefit.enrollmentState === "unknown" ? "unknown" : "confirmed",
-      allowance: benefit.allowance,
-      usedAmount: benefit.usedAmount,
-      lastReportedAt: benefit.lastReportedAt,
-      usageProvenance: benefit.usageProvenance,
-    };
-  });
-
-  const staleReports = items.filter((item) => {
-    const benefit = byId.get(item.id);
-    return benefit !== undefined && isUsageReportStale(benefit, asOf);
-  });
-
-  return {
-    asOf,
-    unclaimedUsdTotal: benefits.reduce((total, benefit) => (
-      benefit.unit === "currency" && benefit.currency === "USD"
-        ? addDecimals(total, benefit.remainingAmount ?? benefit.allowance)
-        : total
-    ), "0" as DecimalString),
-    nearestDeadline: ranked
-      .map(({ dueOn }) => dueOn)
-      .filter((value): value is PlainDate => value !== null)
-      .sort()[0] ?? null,
-    attentionCount: items.length,
-    unknownUsageCount: benefits.filter(({ usageState }) => usageState === "unknown").length,
-    dueSoonCount: ranked.filter(({ daysRemaining }) => daysRemaining !== null && daysRemaining >= 0 && daysRemaining <= 30).length,
-    catalogReviewCount: benefits.filter(({ catalogStatus }) => catalogStatus === "stale").length,
-    enrollmentAttentionCount: benefits.filter(({ enrollmentRequired, enrollmentState }) => (
-      enrollmentRequired && enrollmentState !== "enrolled"
-    )).length,
-    items,
-    staleReports,
-  };
+  await setCurrentUserBenefitTotal(client, periodId, benefit.usedAmount);
+  return benefit.cardId;
 }

@@ -201,6 +201,14 @@ Every step is skippable. Skipped setup stays visible as “not set,” not an er
 
 Within the same level, sort by earliest deadline, then higher user valuation, then stable card/benefit name.
 
+#### Manual benefit queue
+
+Use Soon shows active benefit periods that still need attention. A benefit with unverified terms, missing verification dates or an overdue review comes up for catalog review before enrollment and expiry actions. The next-verification date is inclusive in the benefit's timezone. Previously listed caps and past usage reports can appear as history. Review rows omit spending instructions, use deadlines and remaining amounts.
+
+The USD subtotal includes only listed benefits with current verified terms, any required enrollment and a fresh, explicitly dated cumulative manual report in the current period. An explicit report of zero usage can support the full allowance. Unknown, undated or stale usage contributes nothing to the subtotal and provides no spending guidance. “No current totals” means no listed USD benefit has adequate evidence. A fully used period stays outside the attention queue. The subtotal reflects the owner's reports and does not establish issuer posting or eligibility for a specific purchase.
+
+Use the benefit's local calendar for usage freshness. Reports age out after 7, 21 or 30 days depending on period length. In the last seven eligible days, a report dated before that window is stale. The check-in can reconfirm an existing dated manual total and update its report date. Catalog evidence changes through its own review process.
+
 ### Action card anatomy
 
 - action title
@@ -404,9 +412,9 @@ Before a downgrade or closure decision, prompt the user to consider reward custo
 │ The next actions across your cards                                    │
 │                                                                       │
 │ ┌ Do next ───────────────────────┐  ┌ This month ──────────────────┐  │
-│ │ 1 Enroll in benefit            │  │ Available value      $…      │  │
-│ │   Why · card · deadline        │  │ Marked used          $…      │  │
-│ │   [View steps] [Snooze]        │  │ Needs enrollment      …      │  │
+│ │ 1 Review benefit terms        │  │ Current reports      $…       │  │
+│ │   Why · card · prior allowance │  │ Nearest use deadline …        │  │
+│ │   [Review benefit terms]      │  │ USD subtotal                  │  │
 │ │                                │  │                              │  │
 │ │ 2 Use or skip monthly credit   │  │ Source: catalog + your      │  │
 │ │   $… used · $… remaining       │  │ manual updates              │  │

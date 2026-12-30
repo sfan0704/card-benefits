@@ -4,11 +4,14 @@ import { describe, it } from "node:test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
-  buildUseSoonDashboard,
   listCurrentUserUseSoonBenefits,
+  reconfirmCurrentUserUseSoonUsage,
   UseSoonError,
 } from "../../src/server/use-soon/use-soon-adapter.ts";
 
+import { buildUseSoonDashboard } from "../../src/server/view-models/use-soon.ts";
+
+const NOW = new Date("2026-08-16T14:00:00.000Z");
 const CARD_ID = "a1111111-1111-4111-8111-111111111111";
 const BENEFIT_ID = "b2222222-2222-4222-8222-222222222222";
 
@@ -107,6 +110,7 @@ describe("owner-scoped Use Soon adapter", () => {
       lastReportedOn: "2026-08-15",
       lastReportedAt: "2026-08-15T14:30:00.000Z",
       usageProvenance: "user_reported",
+      usageConfidence: "confirmed",
     });
   });
 
@@ -136,6 +140,8 @@ describe("owner-scoped Use Soon adapter", () => {
           period_id: periodId("4"),
           benefit_name: "Stale catalog",
           ends_on: "2026-08-18",
+          enrollment_required: true,
+          enrollment_state: "not_enrolled",
           catalog_status: "stale",
           catalog_next_verification_on: "2026-08-01",
         }),
@@ -144,16 +150,20 @@ describe("owner-scoped Use Soon adapter", () => {
     }));
 
     const benefits = await listCurrentUserUseSoonBenefits(client);
-    const dashboard = buildUseSoonDashboard(benefits, "2026-08-16");
+    const dashboard = buildUseSoonDashboard(benefits, NOW);
 
-    assert.deepEqual(dashboard.items.map(({ title }) => title), ["Soon unknown", "Later high value", "Stale catalog"]);
-    assert.equal(dashboard.unknownUsageCount, 1);
-    assert.equal(dashboard.dueSoonCount, 3);
-    assert.equal(dashboard.catalogReviewCount, 1);
-    assert.equal(dashboard.enrollmentAttentionCount, 0);
-    assert.match(dashboard.items[0]?.valueLabel ?? "", /Up to \$25/);
-    assert.match(dashboard.items[1]?.valueLabel ?? "", /\$500\.00 confirmed remaining/);
-    assert.match(dashboard.items[2]?.detail ?? "", /Catalog terms need review/);
+    assert.deepEqual(dashboard.items.map(({ title }) => title), ["Stale catalog", "Soon unknown", "Later high value"]);
+    assert.equal(dashboard.reportedUsdSubtotal, "500");
+    assert.equal(dashboard.nearestDeadline, "2026-09-14");
+    assert.equal(dashboard.items[0]?.actionLabel, "Review benefit terms");
+    assert.equal(dashboard.items[0]?.dueLabel, null);
+    assert.match(dashboard.items[0]?.detail ?? "", /Catalog terms need review/);
+    assert.match(dashboard.items[0]?.valueLabel ?? "", /Previously listed allowance/);
+    assert.match(dashboard.items[0]?.reportLabel ?? "", /Past report.*\$8.33 used on Aug 15/);
+    assert.match(dashboard.items[1]?.valueLabel ?? "", /Period allowance \$25/);
+    assert.match(dashboard.items[1]?.dueLabel ?? "", /Period ends/);
+    assert.match(dashboard.items[2]?.valueLabel ?? "", /\$500\.00 remaining based on your report/);
+    assert.match(dashboard.items[2]?.dueLabel ?? "", /Use by/);
   });
 
   it("ranks missing enrollment before ordinary expiration urgency", async () => {
@@ -176,12 +186,104 @@ describe("owner-scoped Use Soon adapter", () => {
       error: null,
     }));
 
-    const dashboard = buildUseSoonDashboard(await listCurrentUserUseSoonBenefits(client), "2026-08-16");
+    const dashboard = buildUseSoonDashboard(await listCurrentUserUseSoonBenefits(client), NOW);
     assert.deepEqual(dashboard.items.map(({ title }) => title), ["Enrollment setup", "Due tomorrow"]);
-    assert.equal(dashboard.enrollmentAttentionCount, 1);
+    assert.equal(dashboard.reportedUsdSubtotal, "16.67");
+    assert.match(dashboard.items[0]?.dueLabel ?? "", /Period ends/);
     assert.equal(dashboard.items[0]?.tone, "setup");
     assert.equal(dashboard.items[0]?.actionLabel, "Update enrollment");
     assert.match(dashboard.items[0]?.detail ?? "", /Confirm whether this benefit is enrolled/);
+  });
+
+  it("withdraws the stale remainder for the original mixed $140 scenario", async () => {
+    const stale = benefitRow({
+      allowance: "100",
+      used_amount: "60",
+      remaining_amount: "40",
+      enrollment_required: true,
+      enrollment_state: "unknown",
+      catalog_next_verification_on: "2026-08-01",
+    });
+    const unknown = benefitRow({
+      period_id: periodId("2"),
+      allowance: "100",
+      used_amount: null,
+      remaining_amount: null,
+      usage_state: "unknown",
+      event_count: 0,
+    });
+    const client = fakeClient(async (name) => ({
+      data: name === "list_current_user_benefit_usage_reports" ? reportRows([periodId("1")]) : [stale, unknown],
+      error: null,
+    }));
+    const dashboard = buildUseSoonDashboard(await listCurrentUserUseSoonBenefits(client), NOW);
+
+    assert.equal(dashboard.reportedUsdSubtotal, null);
+    assert.equal(dashboard.nearestDeadline, null);
+    assert.equal(dashboard.items[0]?.actionLabel, "Review benefit terms");
+    assert.equal(dashboard.items[0]?.dueLabel, null);
+    assert.match(dashboard.items[0]?.reportLabel ?? "", /\$60.00 used/);
+    assert.match(dashboard.items[1]?.eyebrow ?? "", /Usage unknown/);
+    assert.equal(dashboard.staleReports.length, 0);
+  });
+
+  it("offers reconfirmation only on a stale dated manual amount and leaves catalog review in place", async () => {
+    const client = fakeClient(async (name) => ({
+      data: name === "list_current_user_benefit_usage_reports" ? reportRows([periodId("1"), periodId("3")]) : [
+        benefitRow({ catalog_next_verification_on: null }),
+        benefitRow({ period_id: periodId("2") }),
+        benefitRow({ period_id: periodId("3"), usage_state: "unknown", used_amount: null, remaining_amount: null, event_count: 0 }),
+      ],
+      error: null,
+    }));
+    const benefits = await listCurrentUserUseSoonBenefits(client);
+    const dashboard = buildUseSoonDashboard(benefits, new Date("2026-08-24T15:00:00Z"));
+
+    assert.equal(dashboard.reportedUsdSubtotal, null);
+    assert.equal(dashboard.items[0]?.actionLabel, "Review benefit terms");
+    assert.match(dashboard.items[1]?.reportLabel ?? "", /Stored usage total/);
+    assert.deepEqual(dashboard.staleReports.map(({ id, reportedTotal }) => ({ id, reportedTotal })), [
+      { id: periodId("1"), reportedTotal: "8.33" },
+    ]);
+    const reconfirmed = { ...benefits[0]!, lastReportedOn: "2026-08-24", lastReportedAt: "2026-08-24T14:30:00Z" };
+    const after = buildUseSoonDashboard([reconfirmed], new Date("2026-08-24T15:00:00Z"));
+    assert.equal(after.staleReports.length, 0);
+    assert.equal(after.items[0]?.actionLabel, "Review benefit terms");
+    assert.equal(after.reportedUsdSubtotal, null);
+  });
+
+  it("writes only the displayed stale manual total, including explicit zero", async () => {
+    const expected = { periodId: periodId("1"), reportedAt: "2026-08-15T14:30:00.000Z", reportedTotal: "0" };
+    const staleNow = new Date("2026-08-24T15:00:00Z");
+    const [report] = reportRows([periodId("1")]);
+    const [foreignReport] = reportRows([periodId("2")]);
+    const zero = benefitRow({ usage_state: "unused", used_amount: "0", remaining_amount: "25" });
+    const foreign = { ...zero, period_id: periodId("2") };
+    let writes = 0;
+    const clientWith = (benefits: unknown[], reports: unknown[]) => fakeClient(async (name, args) => {
+      if (name === "list_current_user_use_soon_benefits") return { data: benefits, error: null };
+      if (name === "list_current_user_benefit_usage_reports") return { data: reports, error: null };
+      assert.equal(name, "set_current_user_benefit_total");
+      assert.deepEqual(args, { input_benefit_period_id: periodId("1"), input_reported_total: "0" });
+      writes += 1;
+      return { data: periodId("5"), error: null };
+    });
+
+    const valid = clientWith([zero], [report]);
+    assert.equal(await reconfirmCurrentUserUseSoonUsage(valid, { ...expected, periodId: "invalid" }, staleNow), null);
+    assert.equal(await reconfirmCurrentUserUseSoonUsage(valid, { ...expected, reportedAt: null }, staleNow), null);
+    assert.equal(await reconfirmCurrentUserUseSoonUsage(valid, { ...expected, reportedTotal: null }, staleNow), null);
+    assert.equal(await reconfirmCurrentUserUseSoonUsage(valid, { ...expected, reportedTotal: "8.33" }, staleNow), null);
+    assert.equal(await reconfirmCurrentUserUseSoonUsage(valid, { ...expected, reportedAt: "2026-08-14T14:30:00.000Z" }, staleNow), null);
+    assert.equal(await reconfirmCurrentUserUseSoonUsage(valid, expected, NOW), null);
+    assert.equal(await reconfirmCurrentUserUseSoonUsage(clientWith([foreign], [foreignReport]), expected, staleNow), null);
+    assert.equal(await reconfirmCurrentUserUseSoonUsage(clientWith([zero], []), expected, staleNow), null);
+    const inferred = clientWith([zero], [{ ...report, provenance: "transaction_inferred" }]);
+    assert.equal(await reconfirmCurrentUserUseSoonUsage(inferred, expected, staleNow), null);
+    assert.equal(writes, 0);
+
+    assert.equal(await reconfirmCurrentUserUseSoonUsage(valid, expected, staleNow), CARD_ID);
+    assert.equal(writes, 1);
   });
 
   it("fails closed for malformed rows, duplicate periods, and RPC errors", async () => {
@@ -203,7 +305,7 @@ describe("owner-scoped Use Soon adapter", () => {
     const validClient = fakeClient(async (name) => name === "list_current_user_benefit_usage_reports" ? { data: reportRows([periodId("1")]), error: null } : ({ data: [benefitRow()], error: null }));
     const [benefit] = await listCurrentUserUseSoonBenefits(validClient);
     assert.throws(
-      () => buildUseSoonDashboard([benefit!, benefit!], "2026-08-16"),
+      () => buildUseSoonDashboard([benefit!, benefit!], NOW),
       (error: unknown) => error instanceof UseSoonError,
     );
   });

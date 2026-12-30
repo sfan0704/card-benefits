@@ -52,9 +52,9 @@ export const samplePrivatePortfolio = {
   asOfLabel: "August 3, 2026",
   overview: {
     attentionCount: 4,
-    confirmedRemainingLabel: "$341.67",
+    reportedUsdSubtotalLabel: "$16.67",
     unknownUsageCount: 1,
-    nextDeadlineLabel: "August 18",
+    nextDeadlineLabel: "August 31",
   },
   useSoon: [
     {
@@ -77,7 +77,7 @@ export const samplePrivatePortfolio = {
       title: "Use your entertainment credit",
       cardName: "Example Bank Premium Travel",
       dueLabel: "Resets August 31",
-      valueLabel: "$16.67 confirmed remaining",
+      valueLabel: "$16.67 remaining based on your report",
       detail: "You reported $8.33 used this month. The issuer may take time to post the credit.",
       actionLabel: "Update usage",
       href: "/cards/example-premium-travel",
@@ -103,8 +103,8 @@ export const samplePrivatePortfolio = {
       title: "Confirm your airline-credit usage",
       cardName: "Example Bank Premium Travel",
       dueLabel: "Calendar-year benefit",
-      valueLabel: "Up to $200",
-      detail: "No usage total has been reported. Unknown is kept separate from unused.",
+      valueLabel: "Period allowance $200",
+      detail: "No usage total has been reported.",
       actionLabel: "Confirm status",
       href: "/cards/example-premium-travel",
       knowledge: "unknown",
