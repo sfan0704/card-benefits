@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { poolerHost, productionOrigin, qualifyRelease, repository, requireSuccessfulJobs, supabaseOrigin, vercelProject, vercelTeam } from "../../scripts/release/contract.mjs";
+import { qualifyCodeql } from "../../scripts/release/qualification.mjs";
 import { replayFiles } from "../../scripts/release/database.mjs";
 import { checkBuildConfiguration, checkConfiguration, smokeWithGuidance } from "../../scripts/release/hosted.mjs";
 
@@ -37,6 +38,84 @@ test("all named CI jobs must match the run, attempt and revision and have comple
     { conclusion: "skipped" }, { conclusion: "failure" }, { head_sha: older },
     { run_id: 2 }, { run_attempt: 1 }, { status: "in_progress" },
   ]) assert.throws(() => requireSuccessfulJobs(ci, [{ ...jobs[0], ...metadata }, ...jobs.slice(1)]));
+});
+
+const workflow = { id: 55, path: ".github/workflows/codeql.yml", state: "active" };
+const analysisRun = {
+  ...ci, id: 77, workflow_id: workflow.id, run_number: 3,
+  path: workflow.path, repository: { full_name: repository },
+};
+const analyze = {
+  name: "Analyze", head_sha: current, run_id: analysisRun.id, run_attempt: analysisRun.run_attempt,
+  status: "completed", conclusion: "success",
+};
+const priorRun = { ...analysisRun, id: 76, run_number: 2 };
+const runPage = (...workflow_runs) => ({ total_count: workflow_runs.length, workflow_runs });
+const jobPage = (...jobs) => ({ total_count: jobs.length, jobs });
+
+function codeqlResponses({
+  workflowMetadata = workflow,
+  initial = runPage(priorRun, analysisRun),
+  jobs = jobPage(analyze),
+  latest = initial,
+} = {}) {
+  const endpoints = [
+    ["workflows/codeql.yml", workflowMetadata],
+    [`workflows/codeql.yml/runs?event=push&branch=main&head_sha=${current}&per_page=100`, initial],
+    ["runs/77/attempts/2/jobs?per_page=100", jobs],
+    [`workflows/codeql.yml/runs?event=push&branch=main&head_sha=${current}&per_page=100`, latest],
+  ];
+  return (endpoint) => {
+    const [expected, response] = endpoints.shift();
+    assert.equal(endpoint, expected);
+    return response;
+  };
+}
+
+test("CodeQL qualifies the latest successful canonical main push with exact-attempt Analyze", () => {
+  assert.doesNotThrow(() => qualifyCodeql(current, codeqlResponses()));
+});
+
+test("the CodeQL gate rejects incomplete or untrusted workflow and main run metadata", () => {
+  for (const metadata of [{ id: 0 }, { path: ci.path }, { state: "disabled_manually" }]) {
+    assert.throws(() => qualifyCodeql(current, codeqlResponses({ workflowMetadata: { ...workflow, ...metadata } })), /active canonical CodeQL workflow/);
+  }
+  for (const metadata of [
+    { head_sha: older }, { head_branch: "topic" }, { event: "pull_request" }, { event: "schedule" },
+    { head_repository: { full_name: "test-fork/card-benefits" } }, { repository: null },
+    { run_attempt: null }, { workflow_id: ci.id }, { path: ci.path }, { run_number: null },
+    { id: priorRun.id }, { run_number: priorRun.run_number },
+  ]) {
+    const initial = runPage(priorRun, { ...analysisRun, ...metadata });
+    assert.throws(() => qualifyCodeql(current, codeqlResponses({ initial })), /Wrong or ambiguous CodeQL/);
+  }
+  for (const initial of [null, { workflow_runs: [analysisRun] }, { ...runPage(analysisRun), total_count: 101 }]) {
+    assert.throws(() => qualifyCodeql(current, codeqlResponses({ initial })), /Incomplete CodeQL workflow_runs/);
+  }
+  for (const initial of [
+    runPage(), runPage(priorRun, { ...analysisRun, status: "in_progress" }),
+    runPage(priorRun, { ...analysisRun, conclusion: "failure" }), runPage({ ...analysisRun, conclusion: "skipped" }),
+  ]) {
+    assert.throws(() => qualifyCodeql(current, codeqlResponses({ initial })), /rerun all jobs of the latest CI run/);
+  }
+});
+
+test("the CodeQL gate rejects invalid Analyze evidence and stale attempts", () => {
+  for (const metadata of [
+    { name: "Other" }, { run_id: priorRun.id }, { run_attempt: 1 }, { head_sha: older },
+    { status: "in_progress" }, { conclusion: "skipped" }, { conclusion: "failure" },
+  ]) {
+    assert.throws(() => qualifyCodeql(current, codeqlResponses({ jobs: jobPage({ ...analyze, ...metadata }) })), /exactly one successful CodeQL job/);
+  }
+  for (const jobs of [jobPage(), jobPage(analyze, analyze)]) {
+    assert.throws(() => qualifyCodeql(current, codeqlResponses({ jobs })), /exactly one successful CodeQL job/);
+  }
+  for (const jobs of [null, { jobs: [analyze] }, { ...jobPage(analyze), total_count: 101 }, jobPage(...Array(100).fill(analyze))]) {
+    assert.throws(() => qualifyCodeql(current, codeqlResponses({ jobs })), /Incomplete CodeQL jobs/);
+  }
+  for (const run of [{ ...analysisRun, run_attempt: 3 }, { ...analysisRun, id: 78, run_number: 4 }]) {
+    assert.throws(() => qualifyCodeql(current, codeqlResponses({ latest: runPage(run) })), /changed during qualification/);
+  }
 });
 
 test("migration replay rejects missing, unknown, skipped and duplicate versions", () => {
