@@ -1,7 +1,8 @@
 import { isUsageReportStale } from "../benefits/report-freshness.ts";
 import type { UsageConfidence, UsageProvenance } from "../benefits/usage-provenance.ts";
 import { addDecimals, type DecimalString } from "../shared/decimal.ts";
-import type { PlainDate } from "../shared/plain-date.ts";
+import { addDays, type PlainDate } from "../shared/plain-date.ts";
+import { rankUseSoonActions, type UseSoonAction } from "./prioritize.ts";
 
 interface UseSoonEvidence {
   startsOn: PlainDate;
@@ -55,6 +56,30 @@ export function evaluateUseSoonEvidence(benefit: UseSoonEvidence, now: Date) {
     : null;
 
   return { asOf, active, currentTerms, needsEnrollment, staleReport, currentReport, supportedRemaining };
+}
+
+interface UseSoonQueueBenefit extends Pick<UseSoonAction, "id" | "title" | "cardName"> {
+  evidence: ReturnType<typeof evaluateUseSoonEvidence>;
+  endsOn: PlainDate | null;
+  unit: string;
+  currency: string | null;
+}
+
+export function rankUseSoonBenefitQueue(benefits: readonly UseSoonQueueBenefit[], asOf: PlainDate) {
+  const ranked = rankUseSoonActions(benefits.filter(({ evidence }) => evidence.active).map((benefit) => {
+    const { id, title, cardName, evidence, endsOn, unit, currency } = benefit;
+    return {
+      id, title, cardName, benefitName: title, asOf: evidence.asOf,
+      reason: !evidence.currentTerms ? "catalog_verification"
+        : evidence.needsEnrollment ? "enrollment_required" : "benefit_expiring",
+      dueOn: evidence.currentTerms && endsOn !== null ? addDays(endsOn, -1) : null,
+      estimatedValue: unit === "currency" && currency === "USD" ? evidence.supportedRemaining : null,
+    };
+  }), asOf);
+
+  // Catalog review blocks enrollment and expiry guidance for this queue.
+  return ranked.filter(({ reason }) => reason === "catalog_verification")
+    .concat(ranked.filter(({ reason }) => reason !== "catalog_verification"));
 }
 
 interface ReportedRemainder {
