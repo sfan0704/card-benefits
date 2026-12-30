@@ -7,3 +7,4 @@
 | 2026-12-28 | [CAR-152](https://linear.app/shihhao-fan/issue/CAR-152) | Prepared disabled exact-commit deployment and weekly catalog-only maintenance, with disposable release and rollback checks. Activation follows the separate cutover issue. |
 | 2026-12-30 | [CAR-160](https://linear.app/shihhao-fan/issue/CAR-160) | Added exact-main CodeQL Analyze qualification to the disabled release workflow and updated the runbook for public, protected main. |
 | 2026-12-30 | [CAR-161](https://linear.app/shihhao-fan/issue/CAR-161) | Put catalog review first in the manual Use Soon queue and limited its USD subtotal to current verified terms, confirmed enrollment where required and fresh cumulative manual reports. |
+| 2026-12-30 | [CAR-162](https://linear.app/shihhao-fan/issue/CAR-162) | Defined the fictional Resy purchase and attention contract, including atomic account-wide evidence, conditional credit and read-only timing decisions. |
