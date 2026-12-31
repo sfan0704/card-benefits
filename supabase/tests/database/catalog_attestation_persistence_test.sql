@@ -357,6 +357,7 @@ end;
 $$;
 
 create role car165_fictional_review_reader nologin;
+grant car165_fictional_review_reader to current_user with set true, inherit false;
 grant usage on schema car165_fictional_attestation to car165_fictional_review_reader;
 grant select on all tables in schema car165_fictional_attestation to car165_fictional_review_reader;
 revoke execute on all functions in schema car165_fictional_attestation from public;
@@ -368,7 +369,8 @@ do $$
 declare
   denied_command text;
 begin
-  if review_state('benefit', 'v1', repeat('a', 64), '2026-12-02 12:00+00') is distinct from 'current'
+  if current_user <> 'car165_fictional_review_reader'
+     or review_state('benefit', 'v1', repeat('a', 64), '2026-12-02 12:00+00') is distinct from 'current'
      or (select count(*) from observations) <> 11
      or (select count(*) from original_citations) <> 1 then
     raise exception 'The fictional reader could not resolve evidence without writes';
@@ -390,4 +392,15 @@ begin
 end;
 $$;
 
+reset role;
 rollback;
+
+do $$
+begin
+  if current_user <> session_user
+     or to_regnamespace('car165_fictional_attestation') is not null
+     or to_regrole('car165_fictional_review_reader') is not null then
+    raise exception 'The fictional schema or reader survived rollback';
+  end if;
+end;
+$$;
