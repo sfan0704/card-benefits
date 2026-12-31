@@ -57,7 +57,7 @@ create table reviews (
   assertions text[] not null,
   verdict text not null check (verdict in ('verified', 'disputed', 'unsupported')),
   deadline date,
-  foreign key (scope_kind, version_id, term_digest) references version_scopes
+  foreign key (scope_kind, version_id, term_digest) references version_scopes (scope_kind, version_id, term_digest)
 );
 
 create table observations (
