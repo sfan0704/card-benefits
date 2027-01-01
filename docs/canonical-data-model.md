@@ -1,9 +1,11 @@
 # Canonical card and benefit data model
 
-- Status: proposed logical model for CAR-8
+- Status: CAR-8 logical model reference subordinate to the [canonical target state](target-state.md).
 - Decision date: 2026-08-02
 - Linear parent: [CAR-8](https://linear.app/card-benefits/issue/CAR-8/design-the-canonical-card-and-benefit-data-model)
 - Scope: transaction-free, single-user MVP
+
+Read the model and examples as design detail. The exact [migration history](../supabase/migrations) and its tests define current physical schema and behavior. Current usage distinguishes owner, issuer and inferred reports with dated provenance. Connector entities, evidence attestations and automatic shared-cap continuity described by later proposals each require their own approval and implementation. Follow the target state for their status.
 
 ## Decision summary
 

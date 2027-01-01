@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Contributing to Card Benefits
 
-These instructions apply to people, Codex, Claude and other coding agents. Start with the [target-state index](docs/target-state.md), [remote development guide](docs/remote-development.md) and [Linear issue workflow](docs/issue-workflow.md).
+These instructions apply to people, Codex, Claude and other coding agents. Start with the [canonical target state](docs/target-state.md), [remote development guide](docs/remote-development.md) and [Linear issue workflow](docs/issue-workflow.md).
 
 ## Decision ownership
 

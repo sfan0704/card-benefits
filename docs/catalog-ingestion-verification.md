@@ -1,9 +1,11 @@
 # Catalog ingestion and verification workflow
 
-- Status: proposed operating contract for CAR-9
+- Status: CAR-9 catalog evidence reference subordinate to the [canonical target state](target-state.md).
 - Decision date: 2026-08-02
 - Linear parent: [CAR-9](https://linear.app/card-benefits/issue/CAR-9)
 - Depends on: CAR-8 canonical data model
+
+Use the [publication runbook](runbooks/catalog-publication.md) for the implemented repository workflow. The proposed repository shape and future monitoring, reviewer and correction procedures below record design options. The current compiler inserts immutable reviewed rows with exact replay checks. Existing-card attestation reads, semantic successor activation and period continuity still require the safeguards tracked in [CAR-163](https://linear.app/shihhao-fan/issue/CAR-163), [CAR-165](https://linear.app/shihhao-fan/issue/CAR-165) and [CAR-166](https://linear.app/shihhao-fan/issue/CAR-166).
 
 ## Decision summary
 
