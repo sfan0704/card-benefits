@@ -1,11 +1,13 @@
 # Architecture and implementation stack
 
-- Status: adopted for local implementation; production provisioning pending
+- Status: historical CAR-11 architecture decision. The [canonical target state](target-state.md) governs current design and status.
 - Decision date: 2026-08-03 (revised after solo-operations and cost review)
 - Linear parent: [CAR-11](https://linear.app/card-benefits/issue/CAR-11)
 - Scope: transaction-free MVP for an individual account
 
-## Decision
+The August decision below records the original stack, rollout sequence and cost assumptions. Use the [target state](target-state.md) and [validation guide](remote-development.md) for current tooling, repository and release status. The repository uses Node test suites, Playwright and disposable SQL checks. This decision history includes earlier test-stack and scheduling proposals. Hosted reuse and cutover remain with [CAR-146](https://linear.app/shihhao-fan/issue/CAR-146) and [CAR-153](https://linear.app/shihhao-fan/issue/CAR-153).
+
+## Original decision
 
 Build Card Benefits as a single TypeScript web application with:
 

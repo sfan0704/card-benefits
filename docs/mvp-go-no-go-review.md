@@ -5,6 +5,8 @@
 - Decision: **conditional go for the manual private beta; no-go for connected discovery**
 - Production data used during verification: none created, edited, or deleted
 
+This review records the original private-beta decision and evidence. Check the [canonical target state](target-state.md) and [CAR-146](https://linear.app/shihhao-fan/issue/CAR-146) for current hosted readiness before invitations or reuse.
+
 ## Product cut line
 
 The releasable product is a private, transaction-free card-benefit and lifecycle tracker. A user can sign in, manually add a card, confirm a supported catalog product, see reviewed benefit periods, report cumulative benefit and welcome-offer progress, use the Use Soon queue, configure in-app reminders, record annual review evidence, preserve tracker-only lifecycle outcomes, export their data, and request account deletion.
