@@ -173,9 +173,9 @@ Security events such as authentication failure, authorization denial, token rota
 | Temporary export | Maximum 24 hours |
 | Job queue and cache entries | Maximum 24 hours; no prohibited or raw provider data allowed |
 | Primary-store deleted records | Remove within 24 hours of verified deletion |
-| Encrypted backups, when enabled | Maximum 35-day rolling retention; deletion completes through natural backup expiry. The current Supabase Free private-beta project has no automatic platform backup. |
+| Encrypted backups, when enabled | Maximum 35-day rolling retention; deletion completes through natural backup expiry. |
 
-Retention jobs must be automated, observable, idempotent, and tested before their corresponding data class or connector is enabled. A failed deletion or revocation job must alert the operator without including the affected secret or record content. The current manual private beta uses the documented operator-assisted deletion procedure and has no connector tokens or automatic platform backups.
+Retention jobs must be automated, observable, idempotent, and tested before their corresponding data class or connector is enabled. A failed deletion or revocation job must alert the operator without including the affected secret or record content. The manual private beta uses the documented operator-assisted deletion procedure and has no connector tokens. The beta makes no automated backup recovery promise. See [backup and recovery](runbooks/private-beta-operations.md#backup-and-recovery) for dated backup evidence and readiness checks.
 
 ## Disconnect procedure
 
@@ -209,7 +209,7 @@ The export excludes secrets, raw provider data, internal security events, other 
 4. Delete user-owned records, notification destinations, exports, and pending jobs from primary systems within 24 hours.
 5. Request deletion from authentication and notification providers within 24 hours.
 6. Leave only content-free operational/security events to age out within 30 days.
-7. When automatic backups are introduced, allow encrypted backups containing deleted records to expire within 35 days; restoration procedures must reapply deletion tombstones before serving traffic. The current free-plan private beta makes no automatic-backup recovery promise.
+7. When automatic backups are introduced, allow encrypted backups containing deleted records to expire within 35 days and reapply deletion tombstones after a restore before serving traffic. The private beta makes no automatic-backup recovery promise.
 8. Show a deletion receipt that does not expose internal identifiers or secrets.
 
 ## Incident triggers and response

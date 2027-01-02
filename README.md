@@ -25,6 +25,8 @@ The private beta uses manual card entry and a versioned catalog while users trac
 
 - [Canonical technical target state and change history](docs/target-state.md)
 - [Worker onboarding and access](docs/worker-onboarding.md)
+- [Operational runbooks](docs/runbooks/README.md)
+- [Infrastructure and access reference](docs/reference/infrastructure-inventory.md)
 
 - [Product brief](docs/product-brief.md)
 - [Data boundaries](docs/data-boundaries.md)
@@ -35,12 +37,10 @@ The private beta uses manual card entry and a versioned catalog while users trac
 - [CAR-21 Plaid validation and no-go decision](docs/spikes/CAR-21-plaid-trial-validation.md)
 - [CAR-22 MX validation and no-go decision](docs/spikes/CAR-22-mx-transaction-free-validation.md)
 - [CAR-23 benefit-utilization automation spike](docs/spikes/CAR-23-benefit-utilization-automation.md)
-- [Reviewed catalog publication runbook](docs/runbooks/catalog-publication.md)
 - [Historical MVP go/no-go review](docs/mvp-go-no-go-review.md)
 - [Private-beta participant guide](docs/private-beta-participant-guide.md)
-- [Private-beta operations runbook](docs/runbooks/private-beta-operations.md)
 - [Linear MVP project](https://linear.app/card-benefits/project/mvp-178adfc597d5)
 
 ## Status
 
-The repository implements the manual-first private MVP, including owner-scoped portfolio and benefit tracking, Use Soon, in-app reminders, export and operator-assisted deletion. Best Card covers previously reviewed American Express Platinum 5X flight and prepaid Amex Travel hotel rules and withholds guidance when evidence is stale or incomplete. The historical beta plan capped participation at five invitations. Current hosted database and signed-in readiness are open in [CAR-146](https://linear.app/shihhao-fan/issue/CAR-146). Production release automation requires a separate [CAR-153](https://linear.app/shihhao-fan/issue/CAR-153) cutover decision. The rewards tools run in process on fictional data. Hosted agent connections, financial providers and external reminder delivery remain gated.
+The repository implements the manual-first private MVP, including owner-scoped portfolio and benefit tracking, Use Soon, in-app reminders, export and operator-assisted deletion. Best Card covers previously reviewed American Express Platinum 5X flight and prepaid Amex Travel hotel rules and withholds guidance when evidence is stale or incomplete. The historical beta plan capped participation at five invitations. Hosted sign-in, database and recovery readiness remain open in [CAR-146](https://linear.app/shihhao-fan/issue/CAR-146). Prepared production release and weekly maintenance workflows remain disabled pending a separate [CAR-153](https://linear.app/shihhao-fan/issue/CAR-153) cutover decision. The rewards tools run in process on fictional data. Hosted agent connections, financial providers and external reminder delivery remain gated.

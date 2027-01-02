@@ -1,7 +1,7 @@
 # Supabase Auth private-beta setup
 
 - Linear: [CAR-13](https://linear.app/card-benefits/issue/CAR-13)
-- Status: all CAR-13 production, isolation, session, deletion, and logical recovery validation gates complete
+- Historical status: CAR-13 hosted sign-in, isolation, deletion and logical recovery checks completed in August 2026. Current hosted readiness is tracked in [CAR-146](https://linear.app/shihhao-fan/issue/CAR-146).
 - Scope: Google-only sign-in for the private beta
 
 This runbook provisions no infrastructure by itself. Do not place project keys, Google secrets, session cookies, user emails, or screenshots in GitHub or Linear.
@@ -28,7 +28,7 @@ Provisioned on 2026-08-03:
 - Supabase project reference: `atgnooivdbdrihxwfelf`
 - Supabase region: AWS North Virginia (`us-east-1`)
 - Vercel production origin: `https://card-benefits-snowy.vercel.app`
-- Vercel production branch: `codex/car-13-supabase-auth-boundary` until the stacked PRs merge
+- Vercel production branch during initial provisioning: `codex/car-13-supabase-auth-boundary` pending the stacked PRs. See the [documented deployment paths](../reference/infrastructure-inventory.md#release-paths-and-migration-authority) for later evidence.
 - Google OAuth client: `Card Benefits Supabase US East`
 - database migrations `20260803000100`, `20260803000200`, and `20260803000300`: applied successfully
 - authentication providers: Google enabled; email, phone, anonymous, and other social providers disabled
@@ -75,9 +75,9 @@ Provisioned on 2026-08-03:
 - seed catalog: applied successfully
 - PostgREST schemas: restricted to `app, catalog`; private schemas remain unexposed
 - synthetic account deletion and logical restore drill: passed and cleaned up
-- platform backup state: no backup is currently available in this Free development project
+- platform backup state at provisioning: no backup was available in this Free development project
 
-For a replacement development project:
+See the [environment inventory](../reference/infrastructure-inventory.md#environments) for the later Development observation. Follow these steps only after CAR-146 records a separately approved replacement decision:
 
 1. Create one free development project in the approved region.
 2. Enable only Google under Authentication providers. Keep password, magic-link, phone, anonymous, and other social providers disabled.
@@ -88,9 +88,9 @@ For a replacement development project:
 
 Run `supabase/tests/operator/account_deletion_restore_drill.sql` only against a non-production project. It creates a synthetic tenant, snapshots its private rows, completes deletion, verifies the cascade/tombstone/audit trail, restores the snapshot, verifies authenticated export, and removes every drill row before committing. This is a logical recovery exercise; it does not claim to test Supabase platform backup restoration.
 
-Current dashboard limitation: the `Add URL` action did not persist an additional redirect URL during provisioning. The exact production callback is therefore also configured as the Site URL, so Supabase's safe default is the same callback. Re-test and add the same exact URL to the redirect allowlist when the dashboard action is available; do not substitute a wildcard.
+During initial provisioning, the `Add URL` action did not persist an additional redirect URL. The operator configured the exact production callback as the Site URL so Supabase would fall back to that callback. Verify the current exact callback in an approved readiness check and keep wildcard callbacks disabled.
 
-The Data API dashboard also did not persist the custom-schema selection during provisioning. The production database therefore uses Supabase's documented PostgREST override:
+During provisioning the Data API dashboard also did not persist the custom-schema selection. The operator applied Supabase's documented PostgREST override:
 
 ```sql
 alter role authenticator set pgrst.db_schemas = 'app, catalog';
@@ -110,7 +110,7 @@ The migrations grant authenticated access only to the required `app` and `catalo
 
 ## Application environment
 
-Set these only in the Vercel Production environment, never in a committed `.env` file. The current Vercel Preview environment intentionally has no hosted Auth/database variables and cannot authenticate. If an authenticated preview is justified later, use development-project values and an exact preview callback; never reuse production values.
+Set these hosted values only in the Vercel Production environment. Feature previews are intentionally build-only, with no hosted Auth or database values. Any future authenticated preview requires approval, development-project values and an exact preview callback. Keep hosted values out of committed `.env` files.
 
 | Variable | Rule |
 | --- | --- |
@@ -149,9 +149,9 @@ Use a person who agrees that their private-beta account is disposable. Keep thei
 5. Complete the operator-assisted deletion steps below, then revisit a protected page from both tester sessions. Both must redirect to sign-in and neither may recreate the deleted tenant.
 6. Record only pass/fail results and non-identifying row counts in the PR and CAR-13. Remove the tester from the OAuth allowlist when the exercise is complete.
 
-Stop if either person can see the other's data, if any tester session remains usable after Auth-user deletion, or if a stale session reprovisions the tenant. Keep CAR-13 in progress until the cause is fixed and the entire exercise passes.
+Stop if either person can see the other's data, if any tester session remains usable after Auth-user deletion, or if a stale session reprovisions the tenant. For a new approved hosted exercise, record the failure in CAR-146 and resolve it before considering hosted readiness verified.
 
-Completed on 2026-08-03. The hosted exercise passed for reads, writes, direct and nested references, lists, exports, deletion, two-session revocation, and stale-session reprovisioning prevention. The first post-deletion retry exposed a server-error path for a deleted Auth user whose signed cookie had not yet expired; commit `a8bdc2f` added the authoritative Auth-user check, and the tester then confirmed the expected sign-in redirect. No background job exists in the current application, so background-job isolation must be added and tested with the first job rather than inferred from this browser exercise.
+Completed on 2026-08-03. The hosted exercise passed for reads, writes, direct and nested references, lists, exports, deletion, two-session revocation, and stale-session reprovisioning prevention. The first post-deletion retry exposed a server error for a deleted Auth user whose signed cookie had not yet expired. Commit `a8bdc2f` added the authoritative Auth-user check, and the tester then confirmed the expected sign-in redirect. Live reminder scheduling and its worker isolation checks remain gated in [CAR-148](https://linear.app/shihhao-fan/issue/CAR-148).
 
 ## Private-beta export and deletion
 
