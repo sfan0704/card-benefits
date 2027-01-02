@@ -23,6 +23,10 @@ The reviewed catalog currently supports only the U.S. consumer American Express 
 
 Use the [infrastructure and access reference](../reference/infrastructure-inventory.md) for environment boundaries, dated provider observations and access tiers. Use the [Auth runbook](supabase-auth-private-beta.md#application-environment) for the exact production variable and OAuth configuration requirements.
 
+The August 2026 provisioning record identifies Supabase Development as `mhppghkxnalfoispkija` and US East production as `atgnooivdbdrihxwfelf`. Confirm project identity and readiness before any approved hosted operation.
+
+The approved environment boundary requires the following configuration. Preview builds receive no hosted Auth/database variables and cannot authenticate. Production has only `APP_ENV`, `APP_ORIGIN`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`, with no service-role key or database password in app environment. The infrastructure reference records when the provider scopes were last inspected.
+
 Rules:
 
 1. Keep production URLs and credentials out of local and preview configuration. Feature previews are intended to have no hosted Auth or database variables. Use the local synthetic app for non-production validation and follow the [development-project runbook](supabase-auth-private-beta.md#supabase-development-project) only after approved hosted readiness checks.
@@ -49,7 +53,7 @@ The completed checks below record earlier beta readiness. Before admitting parti
 - [x] Google Auth brand settings contain the production homepage, deployed `/privacy` URL, and exact production app domain; the Audience page reported configuration complete and remained External/Testing rather than published after the CAR-19 deployment on August 22, 2026. No personal contact field was changed or copied.
 - [x] Direct replies to the one-to-one invitation are the default MVP support path; no separate support tool or channel decision is required.
 - [x] The participant guide discloses the free-plan backup and catalog limits; no separate acknowledgement is required for this MVP.
-- Once the applicable hosted checks pass, add only the exact invited Google account to the private OAuth tester allowlist at invitation time and confirm the consent screen remains in Testing.
+- Once CAR-146 clears the applicable hosted checks, add only the exact invited Google account to the private OAuth tester allowlist at invitation time and confirm the consent screen remains in Testing. Adding that account is a just-in-time technical step, not a readiness blocker after those checks have passed.
 
 Invite one participant first. Complete the core exercise and review support load before inviting the next. Stop at five outside participants. While the consent screen remains in Testing, a forwarded signup URL does not admit a Google account that is absent from the private tester allowlist.
 
@@ -133,7 +137,7 @@ Leave the request pending and keep the account inaccessible only when Auth revoc
 
 ## Backup and recovery
 
-The August 2026 private-beta plan recorded the Free project's lack of automatic platform backups. Current backup and platform restore readiness remain open in [CAR-146](https://linear.app/shihhao-fan/issue/CAR-146). The private beta offers no platform recovery promise.
+The August 2026 private-beta plan recorded no automatic platform backup on the Free project. Current backup and platform restore readiness remain open in [CAR-146](https://linear.app/shihhao-fan/issue/CAR-146). The private beta offers no platform recovery promise.
 
 - The disposable PostgreSQL suite and `supabase/tests/operator/account_deletion_restore_drill.sql` have passed with synthetic data outside production. The drill snapshots one synthetic tenant, completes deletion, validates tombstone/audit/cascade behavior, restores the logical snapshot, verifies export, and cleans up.
 - Run the logical drill only on local or a designated non-production project. Never run it on production and never use real participant data.
