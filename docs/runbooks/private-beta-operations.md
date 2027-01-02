@@ -21,16 +21,15 @@ The reviewed catalog currently supports only the U.S. consumer American Express 
 
 ## Environment and access inventory
 
-| Surface | Development | Production | Minimum access |
-| --- | --- | --- | --- |
-| GitHub | Feature branches and pull requests in `sfan0704/card-benefits` | Protected `main`; changes arrive through reviewed PRs | Repository-scoped GitHub/Supabase/Vercel apps; no-cost individual MFA or passkey where available |
-| Supabase | Project `mhppghkxnalfoispkija` | Project `atgnooivdbdrihxwfelf`, US East | Operator dashboard access with current-plan account protections; browser app receives only the publishable key |
-| Google OAuth | Non-production redirect origins | Exact production redirect origin; consent screen remains in Testing with a private tester allowlist | Client secret exists only in Google Cloud and Supabase provider settings |
-| Vercel | Preview builds receive no hosted Auth/database variables and cannot authenticate | Production has only `APP_ENV`, `APP_ORIGIN`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`, scoped to Production | Repository-scoped integration; no service-role key or database password in app environment |
+Use the [infrastructure and access reference](../reference/infrastructure-inventory.md) for environment boundaries, dated provider observations and access tiers. Use the [Auth runbook](supabase-auth-private-beta.md#application-environment) for the exact production variable and OAuth configuration requirements.
+
+The August 2026 provisioning record identifies Supabase Development as `mhppghkxnalfoispkija` and US East production as `atgnooivdbdrihxwfelf`. Confirm project identity and readiness before any approved hosted operation.
+
+The approved environment boundary requires the following configuration. Preview builds receive no hosted Auth/database variables and cannot authenticate. Production has only `APP_ENV`, `APP_ORIGIN`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`, with no service-role key or database password in app environment. The infrastructure reference records when the provider scopes were last inspected.
 
 Rules:
 
-1. Never reuse a production project URL, publishable key, OAuth client secret, database password, or cookie secret in local or preview configuration. The current Vercel preview environment intentionally has no hosted Auth/database variables; use the local synthetic app and explicit development-project runbook for non-production validation.
+1. Keep production URLs and credentials out of local and preview configuration. Feature previews are intended to have no hosted Auth or database variables. Use the local synthetic app for non-production validation and follow the [development-project runbook](supabase-auth-private-beta.md#supabase-development-project) only after approved hosted readiness checks.
 2. Never expose `SUPABASE_SECRET_KEY`, a service-role key, an access token, or a database URL to Vercel application code. Current server requests use the user's cookie-backed Supabase session and owner-derived database functions.
 3. Keep GitHub App access limited to this repository and Supabase production deployment limited to `main` with working directory `.`.
 4. Store credentials only in their provider settings or the operator's password manager. Never paste them into GitHub, Linear, chat, screenshots, shell history, or project files.
@@ -40,9 +39,11 @@ Rules:
 
 ## MVP readiness and invitation steps
 
+The completed checks below record earlier beta readiness. Before admitting participants, close the applicable hosted-readiness checks in [CAR-146](https://linear.app/shihhao-fan/issue/CAR-146) and complete the pre-invitation smoke checks below.
+
 - [x] CAR-18 two-user isolation, export, deletion, stale-session, responsive, and production smoke checks passed.
-- [x] Production includes migration `20260822000700 safe_complete_account_deletion`.
-- [x] Hosted Best Card uses owner-scoped reviewed evidence and fails closed for unsupported, stale, or incomplete comparisons; provider and external reminder controls are disabled.
+- [x] CAR-18 verified production migration `20260822000700 safe_complete_account_deletion`.
+- [x] The hosted Best Card review passed for owner-scoped evidence and fail-closed comparisons. Provider and external reminder controls were disabled.
 - [x] A synthetic logical deletion and restore drill passed outside production and cleaned up its rows.
 - [x] Privacy language is linked before Google sign-in and from the disabled connection boundary.
 - [x] Read-only Vercel inventory on August 22, 2026 showed only the four expected production-scoped variables and no service-role key or database credential; values were not opened or copied.
@@ -52,16 +53,16 @@ Rules:
 - [x] Google Auth brand settings contain the production homepage, deployed `/privacy` URL, and exact production app domain; the Audience page reported configuration complete and remained External/Testing rather than published after the CAR-19 deployment on August 22, 2026. No personal contact field was changed or copied.
 - [x] Direct replies to the one-to-one invitation are the default MVP support path; no separate support tool or channel decision is required.
 - [x] The participant guide discloses the free-plan backup and catalog limits; no separate acknowledgement is required for this MVP.
-- At invitation time, add only the exact invited Google account to the private OAuth tester allowlist and confirm the consent screen remains in Testing. This is a just-in-time technical step, not a readiness blocker.
+- Once CAR-146 clears the applicable hosted checks, add only the exact invited Google account to the private OAuth tester allowlist at invitation time and confirm the consent screen remains in Testing. Adding that account is a just-in-time technical step, not a readiness blocker after those checks have passed.
 
 Invite one participant first. Complete the core exercise and review support load before inviting the next. Stop at five outside participants. While the consent screen remains in Testing, a forwarded signup URL does not admit a Google account that is absent from the private tester allowlist.
 
 ## Deployment gate
 
-For every release:
+For an approved release, use these beta acceptance checks. The [release runbook](release.md) covers the prepared controlled path and its separate cutover gate.
 
 1. Link the PR to one Linear issue and state the product outcome, explicit exclusions, privacy effect, and rollback.
-2. Require catalog validation, typecheck, unit/privacy tests, the full database suite for database behavior, build, dependency audit, secret scan, and diff integrity in proportion to the change.
+2. Require all five [validation profiles](../remote-development.md#validation) and passing CI, [signed-in review](../remote-development.md#exact-revision-review), CodeQL and Vercel checks on the exact PR head. Follow the [issue workflow](../issue-workflow.md) for the merge gate.
 3. Confirm the Vercel preview build is Ready and public changed routes such as `/privacy` render. Authenticated preview routes are intentionally unavailable without credentials; use only synthetic local/development records for mutation tests.
 4. Merge only a green, mergeable PR by squash. Do not bypass failing checks or weaken an authorization boundary to make a deployment pass.
 5. Confirm the Vercel production deployment for the merge commit is ready.
@@ -136,7 +137,7 @@ Leave the request pending and keep the account inaccessible only when Auth revoc
 
 ## Backup and recovery
 
-The current Supabase Free project has no automatic platform backup. This is a known private-beta reliability limit, not a hidden recovery promise.
+The August 2026 private-beta plan recorded no automatic platform backup on the Free project. Current backup and platform restore readiness remain open in [CAR-146](https://linear.app/shihhao-fan/issue/CAR-146). The private beta offers no platform recovery promise.
 
 - The disposable PostgreSQL suite and `supabase/tests/operator/account_deletion_restore_drill.sql` have passed with synthetic data outside production. The drill snapshots one synthetic tenant, completes deletion, validates tombstone/audit/cascade behavior, restores the logical snapshot, verifies export, and cleans up.
 - Run the logical drill only on local or a designated non-production project. Never run it on production and never use real participant data.

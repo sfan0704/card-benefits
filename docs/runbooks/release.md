@@ -1,6 +1,8 @@
 # Production release and weekly maintenance
 
-[CAR-152](https://linear.app/shihhao-fan/issue/CAR-152) prepares the workflows in their disabled state. The current Vercel and Supabase Git paths remain in effect. [CAR-153](https://linear.app/shihhao-fan/issue/CAR-153) owns the cutover after [CAR-146](https://linear.app/shihhao-fan/issue/CAR-146) clears hosted readiness. Until then, use [private-beta operations](private-beta-operations.md) and [Supabase migration promotion](supabase-migration-promotion.md).
+[CAR-152](https://linear.app/shihhao-fan/issue/CAR-152) prepared the controlled release and maintenance workflows with checked-in hard stops. Vercel Git promotion from `main` is the last observed web deployment path. Supabase integration activity was observed on `main` and its automatic production migration setting remains unverified. See the [dated provider evidence](../reference/infrastructure-inventory.md#dated-hosted-observations-and-open-checks).
+
+[CAR-153](https://linear.app/shihhao-fan/issue/CAR-153) owns the separate cutover decision after [CAR-146](https://linear.app/shihhao-fan/issue/CAR-146) clears hosted readiness. Steps below that require hosted access depend on approval for the relevant check or operation. Use [private-beta operations](private-beta-operations.md) for beta acceptance and [Supabase migration promotion](supabase-migration-promotion.md) for the existing tracked schema procedure.
 
 ## Cutover
 
@@ -29,7 +31,7 @@ Verify the restored revision through Vercel's canonical alias and repeat the pub
 
 The workflow checks `SELECT 1` and inventories relation and column structure for the four application schemas every Monday. The isolated maintenance role needs database connectivity and access to PostgreSQL's readable system catalogs. It has no application table or column grants, role memberships, or authorization to run elevated application routines. The catalog inventory avoids the table privileges required for a full `pg_dump` and omits values, function source, comments and defaults. Weekly artifacts expire after 14 days. The inventory records schema structure for inspection. Committed migrations remain the schema reconstruction source and the [beta recovery procedures](private-beta-operations.md#backup-and-recovery) govern data recovery.
 
-Maintenance does not use the release password, sign in users, run product reminders, or contact a delivery provider. If it fails, check project health, role privileges and the pooler setting without broadening grants. On a paused project, follow the existing operator recovery process and rerun maintenance after it is healthy.
+Maintenance does not use the release password, sign in users, run product reminders, or contact a delivery provider. If it fails, check project health, role privileges and the pooler setting without broadening grants. A paused project requires an approved [recovery decision](private-beta-operations.md#backup-and-recovery) before maintenance can resume.
 
 ## Disposable verification
 

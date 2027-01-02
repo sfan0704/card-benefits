@@ -24,7 +24,7 @@ Read the public [private-beta privacy notice](https://card-benefits-snowy.vercel
 - each participant has a separate private portfolio; and
 - deletion is operator-assisted during the private beta and targeted within 24 hours of a verified request.
 
-Do not join with an account or data you cannot afford to reconstruct. The current free hosting baseline has passed a logical synthetic restore drill but does not supply automatic platform database backups.
+Join only with data you can reconstruct. The project tested a logical restore with synthetic data. The beta makes no platform backup or account recovery promise.
 
 ## Invitation template
 
