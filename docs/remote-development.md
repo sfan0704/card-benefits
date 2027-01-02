@@ -2,6 +2,8 @@
 
 Start with a clean checkout or a separate worktree, a CAR issue ID and scoped GitHub and Linear access. Read [AGENTS.md](../AGENTS.md), the [target state](target-state.md) and the [issue workflow](issue-workflow.md). Record the source commit and preserve any unrelated changes.
 
+See [worker onboarding and access](worker-onboarding.md) for scoped permissions and handoff when a capability is missing.
+
 ## Setup
 
 Use the exact Node version in `.nvmrc` and npm version in `package.json`. A full worker also needs a local Docker daemon, Supabase CLI 2.117.0 and the locked Playwright Chromium build. Linux browser system dependencies must already be installed, or be provisioned by an authorized administrator. CI installs them with the pinned Playwright CLI.

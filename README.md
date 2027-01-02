@@ -24,6 +24,7 @@ The private beta uses manual card entry and a versioned catalog while users trac
 ## Project resources
 
 - [Canonical technical target state and change history](docs/target-state.md)
+- [Worker onboarding and access](docs/worker-onboarding.md)
 
 - [Product brief](docs/product-brief.md)
 - [Data boundaries](docs/data-boundaries.md)
